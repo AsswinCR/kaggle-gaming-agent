@@ -16,7 +16,10 @@ The model is plugged in from outside, so the same file runs in two places:
   - on the Mac: no model is set, so FakeModel answers. It is NOT intelligent. It returns
     canned replies, some deliberately broken, to test everything around the model.
 
-With both off, the agent behaves like the starter, which is the baseline to compare against.
+HELD (GGA_HELD, 1 is on). The starter's rules say a sequence holds keys "until your next action". The harness
+actually keeps them held through click, move and press_key too, until a new sequence changes them, and the starter
+never shows what is held. With HELD on, the rules say so and each turn lists the keys and buttons really down.
+With HELD, MEMORY and MOTION off, the agent behaves like the starter, which is the baseline to compare against.
 """
 from __future__ import annotations
 
@@ -33,6 +36,7 @@ from PIL import Image
 from gga.protocol import Action, validate
 
 MEMORY = int(os.environ.get("GGA_MEMORY", "6"))                # how many past actions to show (0: off)
+HELD = int(os.environ.get("GGA_HELD", "1"))                    # tell the model what is held (0: starter wording)
 MOTION = float(os.environ.get("GGA_MOTION", "0"))               # show a picture from this many seconds ago (0: off)
 REPLY_SECONDS = float(os.environ.get("GGA_REPLY_SECONDS", "1.25"))
 START = '{"tool":"'                                           # the reply's first characters, written by us
@@ -65,6 +69,11 @@ MOTION_RULES = '''
 
 You get two screenshots: the first from a moment ago, the second from now. Compare them to see what is moving,
 which way and how fast, and act for where things are going. Coordinates are always on the second screenshot.'''
+
+HELD_RULES = '''
+
+Held keys and buttons stay down after your action, even when it is a click, move or press_key, until a sequence changes them.
+You are told what is down now. To let go of everything, send a sequence with empty keys and buttons.'''
 
 _model = None
 
@@ -138,7 +147,7 @@ class Agent:
         self._remember(obs, picture)
         picture.thumbnail((768, 768))
         self.earlier = self._earlier(obs)
-        images, system, user = [picture], RULES + (MEMORY_RULES if MEMORY else ""), self._prompt(obs)
+        images, system, user = [picture], RULES + (HELD_RULES if HELD else "") + (MEMORY_RULES if MEMORY else ""), self._prompt(obs)
         if self.earlier:
             then = Image.open(io.BytesIO(self.earlier[1])).convert("RGB")
             then.thumbnail((768, 768))
@@ -178,8 +187,16 @@ class Agent:
             self.latest = (self.latest[0], self.latest[1] + " (refused by the game)")
         self.waiting, self.latest, self.thumb = self.latest, None, thumb
 
+    @staticmethod
+    def _held_line(obs) -> str:
+        held = getattr(obs, "held", None) or {}
+        keys, buttons = held.get("keys") or [], held.get("buttons") or []
+        return "Held down now: " + (", ".join([*keys, *(f"{b} mouse button" for b in buttons)]) or "nothing") + "\n"
+
     def _prompt(self, obs) -> str:
         brief = f"Brief: {obs.info['description']} Controls: {obs.info['controls']}\n"
+        if HELD:
+            brief += self._held_line(obs)
         if not MEMORY:
             return brief + f"Previous action: {self.last_action}. Your action:"
         lines = [f"- {obs.elapsed_s - t:.1f} s ago: {act} -> {effect}" for t, act, effect in self.memory]

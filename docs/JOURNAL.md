@@ -485,3 +485,28 @@ Our prompt says a `sequence` holds keys "until your next action". In the harness
 - The two notebooks "GGA Qwen Coach CA2" and "Qwen actor and background coach" could not be reached.
 
 The research also warned against hunting for the likely hidden games. We won't.
+
+---
+
+## Entry 12 — 16 December 2026 — Fixing the held-key wording
+
+### The problem
+
+The starter's rules say a `sequence` holds keys "until your next action". The harness really keeps them held through a click, a move or a key press too, until a new `sequence` changes them. The model was never shown what was held, so it could believe it had let go of a key when it hadn't.
+
+### The fix
+
+A `HELD` switch in `agents/vision_agent.py`, on by default:
+
+- The rules now say held keys and buttons stay down until a `sequence` changes them, and how to release everything.
+- Each turn the prompt lists what is really down, read from `obs.held`: `Held down now: KeyW, left mouse button`.
+- `GGA_HELD=0` brings back the starter's wording, so we can compare.
+
+### Checks
+
+- On the Mac with the stand-in model, the held line is right for held keys, a held mouse button, and nothing held.
+- A full Off Line run scored the same with the switch on and off. That is expected, because the stand-in ignores the prompt, so it only shows that nothing broke.
+
+### Note on what is queued on Kaggle
+
+The memory test waiting on Kaggle was saved before this change, so it uses the earlier wording. When we read its result, remember that the held-key problem was still in it. The motion draft on Kaggle is also the earlier version. The notebooks in this repo have the fix.
