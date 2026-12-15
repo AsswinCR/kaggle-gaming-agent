@@ -398,3 +398,33 @@ Tested on the Mac with the stand-in model only, which ignores the pictures. This
 
 - Motion should help most in Asteroid Capitalist, where everything moves. It should do little in Blarglike, which is turn-based.
 - **The risk is speed.** Two pictures are more for the model to read. If a reply takes longer than 1.25 seconds, the agent acts later, which could cancel the benefit. The test prints reply times, so check those as well as the scores.
+
+---
+
+## Entry 10 — 16 December 2026 — A human plays Asteroid Capitalist
+
+One of us played a full game: **$3,920** in roughly 3 to 6 minutes. That is 68% of the human baseline (5,760). Agent 2's best is 460, though in only one minute of play.
+
+### How the human played
+
+| Question | Answer |
+|---|---|
+| What killed you most? | Bullets |
+| How did you play? | Kept moving, dodged bullets while shooting, and used the special powers when they appeared |
+| How did you aim? | Held fire the whole time, since bullets are unlimited, and pointed at the targets |
+
+### What the game's code says
+
+- You have 8 lives, and one hit costs a life.
+- There are two power-ups: a shield, which lasts 7.5 seconds, and double fire rate.
+- A kill pays $10 times the enemy's health.
+- The level is 6 minutes long, so a 10-minute competition game has time for another try.
+
+### What this means for our agent
+
+1. **Do two things at once.** The human moved and fired together. The agent can too, but only with the `sequence` action. A single click fires one shot.
+2. **Dodging is the hard part.** The agent acts once every 1.25 seconds. We should watch whether it can dodge bullets at all at that speed.
+3. **Power-ups need explaining.** The instructions we give the agent don't mention them. A player has to notice them and try.
+4. **Keep the lesson general.** 28 of the 32 games are hidden, so "collect the gold icon" is no use to us. "Find out what new objects do, and remember it" is. That is a job for the coach.
+
+This is one game by one person, so it is a source of ideas and not a measurement.
