@@ -372,3 +372,29 @@ We are writing this before seeing any result, so we can't fool ourselves later.
 - `tools/build_kaggle_cells.py` now builds a complete notebook. The setup cell is the host's, unchanged, with credit.
 - Importing the notebook carried over the data, the model and the internet setting, but **not the GPU**. Check the accelerator before every first run.
 - Kaggle accepted a second GPU run while the first was still queued. The first had been waiting 40 minutes.
+
+---
+
+## Entry 9 — 16 December 2026 — Showing the agent what is moving
+
+### The idea
+
+One still picture can't show which way things move. Two pictures taken a moment apart can.
+
+![Two screenshots 0.35 seconds apart, and the difference between them](media/motion.png)
+
+The enemy ships appear twice in the difference picture, because they moved. The agent gets only the first two pictures. We made the third one to check that the pair is useful.
+
+### What we did
+
+- Added a `MOTION` switch to `agents/vision_agent.py`. It asks for a picture from 0.4 seconds ago and takes the closest one the game supplies, usually 0.35 seconds ago. The prompt tells the model the exact gap.
+- The game already sends recent pictures with each turn, so we don't have to store any.
+- The switch is off by default, so the memory test is not affected.
+- Built `kaggle/motion_notebook.ipynb`: the same 18 games as the memory test, with motion off and on and memory off in both.
+
+Tested on the Mac with the stand-in model only, which ignores the pictures. This shows that the right pictures are sent, not that they help.
+
+### What we expect
+
+- Motion should help most in Asteroid Capitalist, where everything moves. It should do little in Blarglike, which is turn-based.
+- **The risk is speed.** Two pictures are more for the model to read. If a reply takes longer than 1.25 seconds, the agent acts later, which could cancel the benefit. The test prints reply times, so check those as well as the scores.

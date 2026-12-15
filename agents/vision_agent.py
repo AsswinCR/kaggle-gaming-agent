@@ -1,17 +1,22 @@
-"""Agent 3: a vision model that can remember what it just tried.
+"""Agent 3: a vision model that can remember what it just tried, and see what is moving.
 
 Based on the host's "GGA Starter: Gemma 4 31B on Transformers" (Apache 2.0): the same
-rules text, the same 0-999 coordinates, the same reply format and reply time. One thing
-is new: MEMORY. The starter tells the model only its previous action. This agent lists
+rules text, the same 0-999 coordinates, the same reply format and reply time. Two things
+are new, each with its own switch so each can be tested alone.
+
+MEMORY (GGA_MEMORY, how many actions; 0 is off). The starter tells the model only its previous action. This agent lists
 its last few actions and how much of the screen changed after each one, so the model has
 a chance to notice "I clicked there three times and nothing happened".
 
+MOTION (GGA_MOTION, how many seconds back; 0 is off). One still picture cannot show which
+way things move. With motion on, the model also gets a picture from a moment earlier.
+
 The model is plugged in from outside, so the same file runs in two places:
-  - on Kaggle: vision_agent.set_model(ask), where ask(image, system, user, start) -> reply text
+  - on Kaggle: vision_agent.set_model(ask), where ask(images, system, user, start) -> reply text
   - on the Mac: no model is set, so FakeModel answers. It is NOT intelligent. It returns
     canned replies, some deliberately broken, to test everything around the model.
 
-GGA_MEMORY=0 turns the memory off, which gives the starter's behaviour to compare against.
+With both off, the agent behaves like the starter, which is the baseline to compare against.
 """
 from __future__ import annotations
 
@@ -28,6 +33,7 @@ from PIL import Image
 from gga.protocol import Action, validate
 
 MEMORY = int(os.environ.get("GGA_MEMORY", "6"))                # how many past actions to show (0: off)
+MOTION = float(os.environ.get("GGA_MOTION", "0"))               # show a picture from this many seconds ago (0: off)
 REPLY_SECONDS = float(os.environ.get("GGA_REPLY_SECONDS", "1.25"))
 START = '{"tool":"'                                           # the reply's first characters, written by us
 THUMB = (64, 40)
@@ -55,11 +61,16 @@ MEMORY_RULES = '''
 You are also shown your recent actions, oldest first, and how much of the screen changed after each.
 If an action changed nothing, do not repeat it: try something different.'''
 
+MOTION_RULES = '''
+
+You get two screenshots: the first from a moment ago, the second from now. Compare them to see what is moving,
+which way and how fast, and act for where things are going. Coordinates are always on the second screenshot.'''
+
 _model = None
 
 
 def set_model(ask) -> None:
-    """Plug in the real model: ask(image, system, user, start) -> the reply text after `start`."""
+    """Plug in the real model: ask(images, system, user, start) -> the reply text after `start`."""
     global _model
     _model = ask
 
@@ -81,7 +92,7 @@ class FakeModel:
     def __init__(self) -> None:
         self.rng = random.Random(int(os.environ.get("GGA_SEED", "0")))
 
-    def __call__(self, image, system, user, start) -> str:
+    def __call__(self, images, system, user, start) -> str:
         return self.rng.choice(self.GOOD if self.rng.random() < 0.8 else self.BAD)
 
 
@@ -126,9 +137,14 @@ class Agent:
         picture = Image.open(io.BytesIO(obs.image)).convert("RGB")
         self._remember(obs, picture)
         picture.thumbnail((768, 768))
-        system = RULES + (MEMORY_RULES if MEMORY else "")
-        user = self._prompt(obs)
-        raw = START + self.ask(picture, system, user, START)
+        self.earlier = self._earlier(obs)
+        images, system, user = [picture], RULES + (MEMORY_RULES if MEMORY else ""), self._prompt(obs)
+        if self.earlier:
+            then = Image.open(io.BytesIO(self.earlier[1])).convert("RGB")
+            then.thumbnail((768, 768))
+            images, system = [then, picture], system + MOTION_RULES
+            user = f"The first screenshot is from {self.earlier[0]:.2f} s before the second.\n" + user
+        raw = START + self.ask(images, system, user, START)
         action, problem = self._parse(raw, obs)
 
         # What the model is told it did: the reply itself, as in the starter.
@@ -138,6 +154,12 @@ class Agent:
         self._log(obs, user, raw, action, problem)
         time.sleep(max(0.0, REPLY_SECONDS - self.thought_s))
         return action
+
+    # ---- motion -----------------------------------------------------------------------
+    def _earlier(self, obs) -> tuple[float, bytes] | None:
+        """(how long ago, jpeg) of the past frame closest to MOTION seconds ago; None if off or there is none."""
+        past = [(obs.elapsed_s - t, jpeg) for t, jpeg in [*obs.history, *obs.frames] if obs.elapsed_s - t > 0.01]
+        return min(past, key=lambda p: abs(p[0] - MOTION)) if MOTION and past else None
 
     # ---- memory -----------------------------------------------------------------------
     def _remember(self, obs, picture) -> None:
@@ -181,10 +203,12 @@ class Agent:
     def _log(self, obs, user, raw, action, problem) -> None:
         if obs.elapsed_s >= self.next_frame_save:
             (self.trace_dir / f"game{self.game_index}_t{obs.elapsed_s:06.1f}.jpg").write_bytes(obs.image)
+            if self.earlier:
+                (self.trace_dir / f"game{self.game_index}_t{obs.elapsed_s:06.1f}_before.jpg").write_bytes(self.earlier[1])
             self.next_frame_save = obs.elapsed_s + SAVE_FRAME_EVERY_S
         self.trace.write(json.dumps({
             "game": self.game_index, "turn": self.turn, "elapsed_s": round(obs.elapsed_s, 2), "frame": obs.frame,
-            "prompt": user, "reply": raw, "problem": problem,
+            "earlier_s": round(self.earlier[0], 3) if self.earlier else None, "prompt": user, "reply": raw, "problem": problem,
             "action": {"tool": action.tool, "params": action.params},
             "thought_s": round(self.thought_s, 3)}) + "\n")
         self.trace.flush()

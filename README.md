@@ -29,6 +29,7 @@ There's a long way to go, which is the fun part.
 | [1. Random keys](agents/first_agent.py) | Press things and see what happens | Done |
 | [2. Reads the instructions](agents/brief_agent.py) | Find the start and restart keys in the game's own text | Done |
 | [3. Sees and remembers](agents/vision_agent.py) | A vision model that is shown what its last few actions did | Built, first test waiting for a GPU |
+| [3, with motion](agents/vision_agent.py) | Also show a screenshot from a moment earlier, so it can see what is moving | Built, not yet run with a real model |
 
 ## Why this is hard
 
@@ -73,7 +74,7 @@ The score, a video and a log of every decision are saved in `runs/`.
 | [docs/COMPETITION.md](docs/COMPETITION.md) | Rules, scoring, prizes and deadlines |
 | [agents/](agents/) | The agents |
 | [tools/](tools/) | Play, score and compare agents, and make the pictures on this page |
-| [kaggle/](kaggle/) | The notebook that tests agent 3 on Kaggle's GPU |
+| [kaggle/](kaggle/) | The notebooks that test agent 3 on Kaggle's GPU |
 
 ## Credits
 
