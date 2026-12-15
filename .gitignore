@@ -1,0 +1,12 @@
+# Competition data: the rules forbid sharing it with non-participants. Download it from Kaggle.
+data/
+*.zip
+# Recordings, screenshots and logs from test games: large, and rebuilt by tools/play.py
+runs/
+trace/
+.venv/
+__pycache__/
+.DS_Store
+# Secrets
+.env
+kaggle.json

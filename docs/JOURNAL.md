@@ -1,0 +1,331 @@
+# Learning Journal — Generalist Gaming Agent
+
+A running record of what we did, why, and what we learned. Newest entries go at the bottom. Each entry has the same shape: what we did, how to repeat it, and what it taught us.
+
+---
+
+## Entry 1 — 15 December 2026 — Setup and the first run
+
+### What we did
+
+1. Created an isolated Python environment for the project.
+2. Downloaded and unpacked the competition dataset.
+3. Read the agent interface (`data/gga/protocol.py`) and the host's template agent (`data/submission/agent.py`).
+4. Wrote our own first agent and ran it on a practice game for one minute.
+
+### Project layout
+
+| Path | What it is |
+|---|---|
+| `README.md` | Competition summary |
+| `docs/JOURNAL.md` | This journal |
+| `data/` | The competition dataset, unmodified (769 MB). Never edit this. |
+| `agents/` | Our agents. `first_agent.py` is the first. |
+| `runs/` | One folder per experiment, numbered, holding its trace and video |
+| `.venv/` | The Python environment |
+
+### How to repeat it
+
+**Environment.** We used `uv` (a fast Python package manager) with Python 3.12. The harness needs 3.11 or newer.
+
+```bash
+uv venv --python 3.12 .venv
+```
+
+```bash
+uv pip install --python .venv/bin/python playwright==1.60.0 pillow kaggle
+```
+
+```bash
+.venv/bin/playwright install chromium
+```
+
+**Dataset.** There is no Kaggle API token on this machine, so the zip was downloaded through the browser (Data tab, Download All, Download as zip) and unpacked into `data/`. The zip is 354 MB and expands to 769 MB. If you later create an API token at kaggle.com → Settings → API and save it to `~/.kaggle/kaggle.json`, this one command does the same thing:
+
+```bash
+.venv/bin/kaggle competitions download -c generalist-gaming-agent
+```
+
+**Run a game.** The harness must be started from inside `data/`, because that is where the `gga` package lives:
+
+```bash
+cd data && GGA_HEADLESS=1 GGA_TRACE_DIR=$PWD/../runs/001_first_agent_off_line/trace ../.venv/bin/python -m gga.game --game off_line --agent ../agents/first_agent.py --minutes 1 --video-dir ../runs/001_first_agent_off_line/video
+```
+
+- `GGA_HEADLESS=1` runs the browser without a visible window.
+- `--game` takes an id from `data/games.json`.
+- `--video-dir` saves a `.webm` recording you can open in Chrome to watch the run.
+- `GGA_TRACE_DIR` is our own addition: it tells `first_agent.py` where to write its trace.
+
+### Concepts
+
+**What an "agent" is here.** A Python class with one method, `step(obs, tools)`, that receives what the game looks like right now and returns one action. Everything else (the model, memory, planning) is up to us and lives inside that class.
+
+**How the harness plays a game.** It opens the game in a real Chromium browser, driven by Playwright (a browser automation library). It takes screenshots, hands them to our agent, and turns the agent's replies into real mouse and keyboard events.
+
+**The clock.** The game runs at 20 frames per second. Every 4 frames (200 ms) there is a *grid point*, the only moments at which our actions can take effect. A reply lands on the first grid point after it arrives. To hit the very next grid point we must answer within about 130 ms; a model that thinks for 2 seconds misses 10 grid points, during which the game plays on without new input.
+
+**Programs.** Every action becomes a small timed "program" of inputs. Three rules matter most:
+
+- Any reply except `skip` *replaces* whatever program is still running.
+- `skip` lets the running program continue. This is how a slow model keeps playing: send a long `sequence`, then reply `skip` while thinking.
+- A program's last state stays held for up to 10 seconds, then everything is released.
+
+**The four practice games** (from `data/games.json`):
+
+| Game id | Genre | Goal | Human baseline |
+|---|---|---|---|
+| `off_line` | Racing | Stay on the green line; score is time on the line | 781 |
+| `asteroid_capitalist` | Action | Fly and shoot rival ships; score is dollars earned | 5,760 |
+| `blarglike` | Adventure | Turn-based dungeon; floor number × nutrients | 902 |
+| `cavebots` | Strategy | Build defences; score is seconds survived | 600 |
+
+Viewport sizes differ per game (640×640 for Off Line, 1600×1000 by default), so an agent must read `obs.info["width"]` and `["height"]` instead of assuming a size.
+
+### Results of run 001
+
+Our first agent presses Space, Enter and clicks the centre to start, then presses a random arrow key every turn.
+
+| Measure | Value |
+|---|---|
+| Decisions in 60 s of game time | 299 |
+| Frames seen | 1,196 |
+| Action errors | 0 |
+| Reply latency | 1.2 ms on average, 15 ms at worst |
+| Grid points missed | 0 (every observation was exactly 4 frames after the last) |
+| In-game score | 7 (human baseline 781) |
+
+The harness itself printed `"score": null`. Local runs are unscored because the dataset does not include the score readers; we read the 7 off the game-over screen in the saved screenshots.
+
+### What we learned
+
+1. **The pipeline works end to end.** Environment, harness, agent, trace and video are all functioning.
+2. **The agent died in under 5 seconds and then sat on the game-over screen for the remaining 55.** The screen says "press space to start", but our agent only presses Space once at the beginning. This is the "getting stuck" failure the competition description warns about, and it cost us over 90% of the run. Detecting a game-over or menu screen and restarting will matter in every game.
+3. **A trivial agent is fast.** With no model, replies take about 1 ms and never miss a grid point. Latency will only become a problem once a large model is in the loop.
+4. **Frame size hints at screen type.** The menu screenshot is about 41 KB as a JPEG while in-game frames are about 5 KB. A sudden change like that is a cheap signal that the screen changed, with no model needed.
+5. **Local scoring is missing.** To measure progress locally we need our own way to read the score, by reading it off the screen or out of the game's page.
+
+### Open questions for next time
+
+- How do we score local runs? Options: read the score text from the screenshot, or look at how each practice game stores its score in the page.
+- What does a run of each of the other three practice games look like with this same agent?
+- What is the simplest rule that gets the agent off a game-over screen in any game?
+
+---
+
+## Entry 2 — 15 December 2026 — Scoring local runs, and all four practice games
+
+### What we did
+
+1. Worked out how the harness reads scores, and why local runs print `"score": null`.
+2. Wrote our own score readers for three of the four practice games (`tools/local_readers.py`).
+3. Wrote a run wrapper, `tools/play.py`, that plays a game with scoring and files everything in a numbered `runs/` folder.
+4. Ran the first agent on every practice game.
+
+### How to repeat it
+
+One command now does a full scored run. Run it from the project root:
+
+```bash
+.venv/bin/python tools/play.py --game off_line --agent agents/first_agent.py --minutes 1
+```
+
+Options: `--game` is one of `off_line`, `asteroid_capitalist`, `blarglike`, `cavebots`; `--minutes` is game time (the real evaluation uses 10); `--name` labels the run folder; `--show` opens a visible browser window so you can watch live.
+
+Each run creates `runs/<number>_<name>_<game>/` with `result.json` (scores), `trace/` (the agent's log and screenshots) and `video/` (a recording).
+
+### Concepts
+
+**Why local runs had no score.** The harness never reads the score from pixels. It reads the game's own variables. For each game there is a *reader*: a small patch applied to one of the game's JavaScript files as it is served to the browser, which adds a function reporting `{state, value}`. The harness polls that function every animation frame and remembers the best value. The organisers ship the machinery (`data/gga/state.py`) but withhold the readers themselves (`data/gga/readers/` is empty), because the full set would reveal the hidden games.
+
+**How we filled the gap.** We read each practice game's source to find where it keeps its score, then wrote our own readers and registered them with the harness at start-up. Nothing in `data/` is edited.
+
+| Game | Where the score lives | How we reach it |
+|---|---|---|
+| Off Line | A global `score` in `script.js`; the screen shows `floor(score / 10)` | Read it directly |
+| Asteroid Capitalist | A private object inside a minified bundle: `var x={score:0};` | Rewrite that one statement to also expose the object |
+| Blarglike | `global.gmlplayer_score` (a GameMaker export) | Read it directly |
+| Cavebots | Inside compiled WebAssembly (written in Go) | Not reachable as a JavaScript variable; no reader yet |
+
+**Hash pinning.** Each reader records the sha256 hash of the file it patches. If the file were ever different, the reader refuses to apply. A hash is a fingerprint of a file's exact contents; this guarantees a patch written for one version of a game is never applied to another.
+
+**Normalisation.** `play.py` converts the raw score to the leaderboard's 0-to-1 scale with the harness's own formula and the human reference from `games.json`.
+
+**Caveat.** These readers are our reconstruction, not the official ones. They should be close, but small differences from leaderboard scoring are possible. For example, we assume Asteroid Capitalist counts the best single run rather than the total across runs.
+
+### Results: first agent, one minute per game
+
+| Run | Game | Raw score | Human reference | Normalised | What happened |
+|---|---|---|---|---|---|
+| 002 | Off Line | 7 | 781 | 0.009 | Died in under 5 s, then sat on the game-over screen |
+| 003 | Asteroid Capitalist | 0 | 5,760 | 0.000 | Never started: the Play button is not at the screen centre |
+| 004 | Blarglike | 1 | 902 | 0.000 | Wandered until the battery ran out, then never pressed R to restart |
+
+The scores were checked against the screenshots: Off Line's game-over screen shows "Score: 7" and Blarglike's status bar shows "Score: 1". Blarglike has a floor of 1 in `games.json`, so a raw score of 1 normalises to exactly 0.
+
+### What we learned
+
+1. **Every game failed for the same reason: the agent cannot see.** In Off Line it missed "press space to start"; in Asteroid Capitalist it missed the Play button (at about x=800, y=625, while we clicked the centre at y=500); in Blarglike it missed "Press 'R' to restart". The instructions were on screen or in the brief every time. Reading the screen and the brief is the first real capability the agent needs.
+2. **Starting and restarting is a skill of its own.** A fixed opening routine (Space, Enter, centre click) worked for two of three games. Restarting after death worked for none.
+3. **The brief already contains the answers.** `obs.info["controls"]` says "Click Play to start", "press R to play again", and so on. An agent that only parsed the brief would beat this one.
+4. **Reading a game's source is a legitimate way to understand it,** and for the practice games it gives us exact scores. It will not work on the hidden games, so we use it for measurement only, never inside the agent.
+5. **Cavebots is slow to run locally, and we have no result for it yet.** The harness advances the game one frame at a time and waits for each frame to finish, so game time and wall-clock time are separate things. The other three games run close to real time. Cavebots (a 14 MB WebAssembly build) does not: in one stretch it advanced about 6 game-seconds in a minute, and across the whole attempt it reached only 30 game-seconds before we stopped it. The Mac also went to sleep during the attempts, so we do not have a clean speed measurement. The partial trace is kept in `runs/005_first_agent_cavebots_INCOMPLETE/`. In the part that did run, the agent's centre click opened a settings screen instead of starting the game. Practical consequence: keep the Mac awake during runs, and use the three fast games for quick iteration.
+
+### Open questions for next time
+
+- Can the agent find and press the right start or restart control using only the brief text, before any vision model is involved?
+- Which vision-language model can we run locally on this Mac for development, given the real runs will use Kaggle's 96 GB GPU?
+- Can Cavebots be scored? Its score is seconds survived, which might be measurable from the game clock instead of from its internals.
+
+---
+
+## Entry 3 — 15 December 2026 — Agent 2 reads the brief
+
+### What we did
+
+1. Wrote `agents/brief_agent.py`, which uses the game's controls text to find the start, restart and movement keys. It has no AI model, and its moves are still random.
+2. Gave it a way to notice a game-over screen: compare small greyscale copies of recent frames, and run the start routine again if the picture has stopped changing.
+3. Wrote `tools/compare.sh`, which plays the three fast games with several seeds per agent and prints a table. Runs that already finished are skipped, so an interrupted comparison can be resumed by running it again.
+
+### How to repeat it
+
+```bash
+tools/compare.sh cmp1 agents/first_agent.py agents/brief_agent.py
+```
+
+`cmp1` is only a label. Use a new one for each new experiment, because finished runs under the same label are skipped.
+
+### Results: one minute per game, seeds 0, 1 and 2
+
+| Game | Agent 1 raw scores | Agent 2 raw scores | Agent 1 mean (0-1) | Agent 2 mean (0-1) |
+|---|---|---|---|---|
+| Off Line | 7, 6, 3 | 14, 19, 25 | 0.007 | 0.025 |
+| Asteroid Capitalist | 0, 0, 0 | 340, 420, 460 | 0.000 | 0.071 |
+| Blarglike | 1, 2, 2 | 1, 2, 3 | 0.001 | 0.001 |
+
+On Off Line and Asteroid Capitalist, agent 2's worst run beat agent 1's best. On Blarglike there is no meaningful difference. Cavebots was not tested.
+
+These are one-minute games; the real evaluation plays ten minutes, so the numbers are not comparable with the leaderboard.
+
+### Detecting a frozen screen took three attempts
+
+| Version | Rule | What went wrong |
+|---|---|---|
+| 1 (runs 006-008) | Average change across the whole screen is tiny for 2 s | Fired 25 times in one minute of Blarglike. One small character moving barely shifts the average. |
+| 2 (runs 009-011) | No single small area of the screen changes for 2 s | Never fired in Blarglike: creatures keep animating on the game-over screen. |
+| 3 (current) | Version 2's rule, or the average stays tiny for 8 s | Restarts Blarglike after game over in all three seeds, but also fires several times during normal play. |
+
+The false alarms did no visible harm in Blarglike, because pressing R mid-game did not restart it. In a hidden game where the restart key works at any time, they could throw away progress.
+
+### Concepts
+
+**Random seed.** The number that fixes a program's "random" choices. Running several seeds shows how much of a score is luck.
+
+**Why one run is not enough.** With the same seed, version 1 scored 44 on Off Line and version 2 scored 14. We do not know how much of that gap came from the rule change and how much from luck, since a small change in timing sends a random player down a different path.
+
+### What we learned
+
+1. **Starting properly gave the biggest gain.** Asteroid Capitalist went from 0 in every run to 340 or more just by finding the Play button and firing.
+2. **Restarting does not help if the play is poor.** Blarglike now restarts, but random moves collect almost nothing.
+3. **Pixel change alone cannot say "game over".** The words "Press 'R' to restart" are on the screen, and reading them needs a vision model.
+
+### Open questions for next time
+
+- Which vision model is small enough to run on this Mac for development?
+- How do we keep the agent acting while a slow model thinks?
+
+---
+
+## Entry 4 — 15 December 2026 — Mac or Kaggle? What other teams do
+
+We checked the leaderboard, the Models and Code tabs, and several forum threads before choosing where to run a vision model.
+
+### What we found
+
+| Model (Models tab) | Best public score | Users |
+|---|---|---|
+| Qwen3.8-Flash-Next, compressed to 4-bit | 0.409 | 52 |
+| Gemma 4 31B, compressed to 4-bit | 0.316 | 16 |
+| Gemma 4 E4B (small) | 0.051 | 1 |
+| Qwen2.5-VL 3B (small) | 0.007 | 1 |
+
+- The leader is still at 0.588. The best public notebook lists 0.429, and it runs Qwen3.8-Flash-Next on Kaggle's GPU.
+- The common design is a **fast actor** (quick replies, no long thinking) plus a **background coach** (the same model thinking slowly and updating the notes). Many also use hand-written solvers for the four practice games, which do not count in the final ranking.
+- One participant says the RTX Pro 6000 shares the normal 30-hour weekly GPU quota. We have not confirmed this on our own account.
+
+### Two findings that affect our plan
+
+1. **Scores are noisier than the Data page says.** It says a resubmission typically moves 0.001 to 0.01. Teams resubmitting identical notebooks report about ±0.035. Copies of the 0.429 notebook scored 0.354 to 0.385. Compare averages of three or more submissions.
+2. **Automatic restarting can hurt.** One team added a game-over detector with restart keys and fell from about 0.36 to 0.22, probably because of false alarms. Agent 2 uses the same idea and also has false alarms, so we should not carry it into a model-based agent without testing it.
+
+### Decision
+
+Develop and test code on the Mac; run the vision model on Kaggle. The small models that fit on this Mac have scored very poorly for others (only one user each, so weak evidence), and results from a small model would tell us little about a large one.
+
+Sources: forum threads 763729, 765426, 766264 and 766295, and the notebook `ozertuu/gga-agent-0-429`.
+
+---
+
+## Entry 5 — 15-16 December 2026 — First vision-model run on Kaggle
+
+### What we did
+
+1. Copied the host's "GGA Starter: Gemma 4 31B on Transformers" into our Kaggle account as a **private** notebook.
+2. Read the whole notebook before running it.
+3. Changed one setting, `PLAY_SECONDS`, from 30 to 60, to match our one-minute local runs. The game is Asteroid Capitalist.
+4. Started it with Save Version → Save & Run All. This runs the notebook once, saves the output and releases the GPU. It does not submit anything.
+
+Session settings: RTX Pro 6000, internet off. The editor showed a GPU quota of 30 hours with this GPU selected, which supports what we read on the forum.
+
+### How the starter agent works
+
+| Step | What happens |
+|---|---|
+| See | Takes the current screenshot and shrinks it to fit in 768 x 768 pixels |
+| Ask | Sends Gemma the rules, the screenshot, the game's brief and its own previous action |
+| Answer | Gemma writes one action as JSON, for example `{"tool":"click","params":{"x":500,"y":500}}` |
+| Convert | Gemma's coordinates run from 0 to 999, so the agent scales them to the game's real pixels |
+| Act | Sends the action; if the reply cannot be read as JSON, it plays `skip` |
+
+Useful tricks in it:
+
+- **Prefilling.** The agent writes the first characters of the reply, `{"tool":"`, itself. Gemma has to continue from there, so it names an action immediately instead of chatting.
+- **Prompt lookup.** It guesses upcoming words from text already in the prompt and lets Gemma check them all at once. The notebook says this makes replies about twice as fast.
+- **Fixed reply time.** Every reply is sent at least 1.25 s after its screenshot, which makes runs repeatable.
+
+Limits we can see from the code: it sees one still picture at a time, remembers only its last action, and has no plan or notes.
+
+The run was still queued for a GPU after 20 minutes, so there is no Gemma result in this entry.
+
+---
+
+## Entry 6 — 16 December 2026 — Building agent 3 while the GPU is busy
+
+### What we did
+
+1. Wrote `agents/vision_agent.py`: the starter's agent plus one new ability, **memory**. It shows the model its last six actions and how much of the screen changed after each.
+2. Tested it on the Mac with a stand-in model that returns canned replies, about a fifth of them deliberately broken. This tests everything around the model without a GPU.
+3. Wrote `tools/build_kaggle_cells.py`, which packs the agent and our score readers into `kaggle/agent3_cells.ipynb`. On Kaggle it will play three games with memory off and on, and print real scores. We ran the same play cell on the Mac with the stand-in model. It has not run on Kaggle yet.
+
+### A bug worth remembering
+
+The first version told the model that pressing Space in Off Line "changed nothing", when Space had started the game.
+
+A screenshot is drawn *before* the inputs that take effect at that moment. So the screenshot right after an action does not show its effect; the one after that does. We were crediting every change to the wrong action. After the fix, Space reads "21% of the screen changed", and the newest action reads "effect not visible yet".
+
+We found this by reading the actual prompt, not the score. A wrong memory may be worse than none, and the score alone would not have told us why.
+
+### Canned replies beat agent 2
+
+| Game, one minute | Agent 2 (3 runs) | Stand-in (1 run) |
+|---|---|---|
+| Off Line | 14, 19, 25 | 82 |
+| Asteroid Capitalist | 340, 420, 460 | 560 |
+
+This is not intelligence. We wrote the stand-in knowing where the Play button is and that Space starts Off Line, and it is one run per game. The lesson: one-minute scores on these games are easy to raise by luck or by knowing the game, so a model beating agent 2 would not prove much. The stand-in is a tougher baseline.
+
+### Next
+
+1. Read the result of the queued Gemma run.
+2. Run agent 3 on Kaggle, memory off against memory on.
+3. Make a first real submission.
