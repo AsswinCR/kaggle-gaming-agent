@@ -432,3 +432,56 @@ This is one game by one person, so it is a source of ideas and not a measurement
 ### Kaggle's limit on waiting runs
 
 We tried to queue the motion test as a third run. Kaggle refused: "Maximum batch GPU session count of 2 reached." Runs that are still waiting count towards the two. The motion notebook is saved on Kaggle as a private draft, ready to start when a place opens. Since places are limited, each run should answer a question worth the wait.
+
+---
+
+## Entry 11 — 16 December 2026 — Research: how to get better, and what not to believe
+
+Six researchers read public notebooks, community write-ups, about 25 papers, speed documentation, and the competition's own code. Two fact-checkers then tried to refute their claims, and a critic looked for gaps. Every score below was reported by its author unless marked as an estimate.
+
+### What changed our mind
+
+1. **Public scores flatter every agent.** The "0.429" notebook label conflicts with six sibling notebooks that give the same submission as 0.326. Copies of it read about 0.33 to 0.41.
+2. **Sample-game scripts supply most of the public score.** A team that played only the hidden games scored 0.068, or about 0.09 per hidden game. The four scripted sample games are worth up to 0.25 of the public score and nothing for the private ranking, which decides the prizes. So a public 0.37 is roughly 0.15 on hidden games (estimate).
+3. **Noise is smaller than we feared, but still big.** Pooled identical resubmissions give a standard deviation of about 0.018 per run. Three runs against three only reliably show a gain of about 0.04.
+4. **Our hunch was partly right.** A fast player plus a slow background thinker is what the strongest public notebooks and several papers use. But nobody has shown how much the coach alone adds, and its parts were never tested one at a time.
+5. **Faster replies did not raise scores by themselves.** Gemma with a start step scored 0.317 and Qwen's Flash-Next 0.318, one read each. A smaller, faster model scored worse (0.036 against 0.091).
+
+### A bug found in our own agent
+
+Our prompt says a `sequence` holds keys "until your next action". In the harness, click, move and press_key keep whatever the last sequence was holding. So the model believes it let go of a key when it didn't, and the prompt never shows what is really held. This text came from the host's starter, so it affects every agent built on it.
+
+### What the critic told us to stop
+
+- Adding features to agent 3 before choosing a base. Fix the held-key problem only.
+- Judging ideas on three sample games for one minute. Our own canned replies beat agent 2 there.
+- Comparing single submissions, or anything that includes the sample-game scripts.
+- Pixel-based restart or menu alarms: one team's restart detector dropped them from about 0.36 to 0.22.
+- Training a model. It cost about 3.5 GPU hours and made things slightly worse in a published test.
+- Memory and motion as a verdict. Similar additions elsewhere were within noise. They remain good learning exercises.
+
+### The plan, in order
+
+| Step | What | Cost |
+|---|---|---|
+| 1 | Fix the held-key wording and add a reload guard on the Mac | no GPU |
+| 2 | Read the queued Gemma run: median reply time and unreadable replies | already queued |
+| 3 | Check that the public Qwen stack starts within 15 minutes and replies fast | about 2 GPU hours |
+| 4 | Make one submission to learn whether scored runs use our weekly GPU quota | unknown |
+| 5 | Compare it against Gemma with the sample-game scripts switched off | unknown |
+| 6 | Audit at full length which games stay at zero and why | about 2.5 GPU hours |
+
+### Ideas worth doing for a learning project
+
+- Record when each game's best score was reached, to tell "too slow" from "wrong strategy".
+- Play each practice game for 10 minutes ourselves and write down what we learned in the first minute.
+- Pick the two final entries to fail on different games.
+- Check whether each person's own Kaggle account has its own 30 GPU hours.
+
+### Not found, so unknown
+
+- Whether a scored run uses our quota.
+- How the leader (0.588) does it. Nothing public explains it.
+- The two notebooks "GGA Qwen Coach CA2" and "Qwen actor and background coach" could not be reached.
+
+The research also warned against hunting for the likely hidden games. We won't.
