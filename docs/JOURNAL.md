@@ -428,3 +428,7 @@ One of us played a full game: **$3,920** in roughly 3 to 6 minutes. That is 68% 
 4. **Keep the lesson general.** 28 of the 32 games are hidden, so "collect the gold icon" is no use to us. "Find out what new objects do, and remember it" is. That is a job for the coach.
 
 This is one game by one person, so it is a source of ideas and not a measurement.
+
+### Kaggle's limit on waiting runs
+
+We tried to queue the motion test as a third run. Kaggle refused: "Maximum batch GPU session count of 2 reached." Runs that are still waiting count towards the two. The motion notebook is saved on Kaggle as a private draft, ready to start when a place opens. Since places are limited, each run should answer a question worth the wait.
