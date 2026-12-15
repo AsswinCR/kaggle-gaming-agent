@@ -305,7 +305,7 @@ The run was still queued for a GPU after 20 minutes, so there is no Gemma result
 
 1. Wrote `agents/vision_agent.py`: the starter's agent plus one new ability, **memory**. It shows the model its last six actions and how much of the screen changed after each.
 2. Tested it on the Mac with a stand-in model that returns canned replies, about a fifth of them deliberately broken. This tests everything around the model without a GPU.
-3. Wrote `tools/build_kaggle_cells.py`, which packs the agent and our score readers into `kaggle/agent3_cells.ipynb`. On Kaggle it will play three games with memory off and on, and print real scores. We ran the same play cell on the Mac with the stand-in model. It has not run on Kaggle yet.
+3. Wrote `tools/build_kaggle_cells.py`, which packs the agent and our score readers into a Kaggle notebook (now `kaggle/agent3_notebook.ipynb`). On Kaggle it will play three games with memory off and on, and print real scores. We ran the same play cell on the Mac with the stand-in model. It has not run on Kaggle yet.
 
 ### A bug worth remembering
 
@@ -344,3 +344,31 @@ This is not intelligence. We wrote the stand-in knowing where the Play button is
 
 - **Showing two agents side by side explains more than a score table.** You can see agent 1 stuck on the menu while agent 2 plays.
 - **Two kinds of animation.** A GIF stores pictures, so it suits gameplay but gets big (ours are 1 to 2 MB). An animated SVG stores drawing instructions, so it stays tiny and sharp, but only suits diagrams.
+
+---
+
+## Entry 8 — 16 December 2026 — Queuing the memory test
+
+### The question
+
+Does showing Gemma its last six actions, and what each one changed, raise its score?
+
+### The test
+
+- Three games, three starting seeds each, once with memory off and once with memory on: 18 one-minute games.
+- With memory off, the agent behaves like the host's starter. That makes it the baseline.
+- Everything else stays the same, so a consistent difference should come from the memory.
+
+### What we expect
+
+We are writing this before seeing any result, so we can't fool ourselves later.
+
+- Memory should help most when the agent is stuck, for example on a menu.
+- It may not help in fast play. It describes what happened, not which way things are moving.
+- Three seeds can show a big effect, not a small one. If the scores overlap, the answer is "we don't know yet".
+
+### Setup notes
+
+- `tools/build_kaggle_cells.py` now builds a complete notebook. The setup cell is the host's, unchanged, with credit.
+- Importing the notebook carried over the data, the model and the internet setting, but **not the GPU**. Check the accelerator before every first run.
+- Kaggle accepted a second GPU run while the first was still queued. The first had been waiting 40 minutes.
