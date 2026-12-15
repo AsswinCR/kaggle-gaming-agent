@@ -17,7 +17,7 @@ A running record of what we did, why, and what we learned. Newest entries go at 
 
 | Path | What it is |
 |---|---|
-| `README.md` | Competition summary |
+| `docs/COMPETITION.md` (was `README.md` until entry 7) | Competition summary |
 | `docs/JOURNAL.md` | This journal |
 | `data/` | The competition dataset, unmodified (769 MB). Never edit this. |
 | `agents/` | Our agents. `first_agent.py` is the first. |
@@ -329,3 +329,18 @@ This is not intelligence. We wrote the stand-in knowing where the Play button is
 1. Read the result of the queued Gemma run.
 2. Run agent 3 on Kaggle, memory off against memory on.
 3. Make a first real submission.
+
+---
+
+## Entry 7 — 16 December 2026 — A README people can watch
+
+### What we did
+
+- Put the project on GitHub in a private repo, without `data/` or `runs/`.
+- Rewrote the README around real recordings, and moved the competition details to `docs/COMPETITION.md`.
+- `tools/make_gif.py` turns our saved runs into side-by-side GIFs. `tools/make_diagrams.py` draws the animated diagrams.
+
+### What we learned
+
+- **Showing two agents side by side explains more than a score table.** You can see agent 1 stuck on the menu while agent 2 plays.
+- **Two kinds of animation.** A GIF stores pictures, so it suits gameplay but gets big (ours are 1 to 2 MB). An animated SVG stores drawing instructions, so it stays tiny and sharp, but only suits diagrams.
