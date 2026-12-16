@@ -35,7 +35,7 @@ from PIL import Image
 
 from gga.protocol import Action, validate
 
-MEMORY = int(os.environ.get("GGA_MEMORY", "6"))                # how many past actions to show (0: off)
+MEMORY = int(os.environ.get("GGA_MEMORY", "0"))                # how many past actions to show (0: off)
 HELD = int(os.environ.get("GGA_HELD", "1"))                    # tell the model what is held (0: starter wording)
 MOTION = float(os.environ.get("GGA_MOTION", "0"))               # show a picture from this many seconds ago (0: off)
 REPLY_SECONDS = float(os.environ.get("GGA_REPLY_SECONDS", "1.25"))
