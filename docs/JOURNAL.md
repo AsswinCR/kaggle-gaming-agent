@@ -510,3 +510,38 @@ A `HELD` switch in `agents/vision_agent.py`, on by default:
 ### Note on what is queued on Kaggle
 
 The memory test waiting on Kaggle was saved before this change, so it uses the earlier wording. When we read its result, remember that the held-key problem was still in it. The motion draft on Kaggle is also the earlier version. The notebooks in this repo have the fix.
+
+---
+
+## Entry 13 — 17 December 2026 — First real results with Gemma
+
+Both GPU runs finished after waiting most of a day in the queue.
+
+### Run 1: the host's starter, one minute of Asteroid Capitalist
+
+43 turns. Gemma's median reply took 0.87 s and the slowest 1.26 s. Every screenshot came exactly 28 frames apart (1.4 s), and the game refused none of its actions. The notebook does not print a score.
+
+### Run 2: memory off against memory on
+
+Three games, three seeds each, one minute per game. Gemma 4 31B, with the earlier held-key wording.
+
+| Game | Memory | Raw score per seed | Mean (0-1) | Median reply |
+|---|---|---|---|---|
+| Asteroid Capitalist | off | 670, 920, 610 | 0.127 | 0.87 s |
+| Asteroid Capitalist | on | 710, 760, 670 | 0.124 | 0.87 s |
+| Off Line | off | 93, 98, 93 | 0.121 | 0.65 s |
+| Off Line | on | 67, 25, 25 | 0.050 | 0.37 s |
+| Blarglike | off | 1, 1, 1 | 0.000 | 0.47 s |
+| Blarglike | on | 2, 2, 2 | 0.001 | 0.54 s |
+
+### What it means
+
+- **Gemma beats everything we built before.** In one minute it scored 610 to 920 in Asteroid Capitalist (agent 2: 340 to 460) and 93 to 98 in Off Line (agent 2: 14 to 25). The human score for a full 10-minute game is 5,760 and 781.
+- **Memory made Off Line clearly worse,** in all three seeds, and changed nothing elsewhere. This matches the research: similar additions by other teams were neutral or harmful.
+- **Our prediction was wrong.** We expected memory to help when the agent is stuck. Instead it hurt in a game where the agent was not stuck.
+- **A clue:** with memory on, Gemma's replies in Off Line were much shorter (median 0.37 s against 0.65 s). Something in the memory text changed what it chose to do. A likely suspect is our instruction "if an action changed nothing, do not repeat it". In Off Line, steering often changes little of the screen, so the agent may have been told to stop doing the right thing. This is a guess; we could not open the logs to check.
+- **Blarglike stays at zero** with or without memory. Gemma never makes progress there.
+
+### Decision
+
+Memory stays off. Its switch remains so the code can be studied. The motion test is not worth a GPU place for now: the research gave similar ideas little support, and the next places should go to the plan in entry 11.
