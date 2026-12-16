@@ -571,3 +571,39 @@ How a code competition entry works:
 3. The score appears on the leaderboard hours later. Public leaderboard: 16 games. Private leaderboard: the other 16.
 
 What we expect: our agent plays the four sample games with Gemma, not with scripted solvers. The research found such solvers are worth up to 0.25 of the public score, so our entry will sit well below the top. That is fine. It is our own honest baseline, and it shows whether a scored run uses our 30 GPU hours.
+
+---
+
+## Entry 15 — 17 December 2026 — First submission, and the Qwen speed test results
+
+Both runs waited about 2.5 hours in Kaggle's queue, then each ran in minutes.
+
+### Our first submission
+
+"GGA Agent 3 entry", version 1, submitted with the description "Agent 3 baseline: Gemma, memory off, held keys". Its own run took 61 seconds: Gemma loaded in 48 s, the log printed `memory 0 held 1 motion 0.0`, and the competition's server loaded our agent. Kaggle is now playing it on all games. The score will appear in a few hours.
+
+One lesson from submitting: the notebook's Output page has a "Submit" button beside **every** file. Clicking it beside `agent.py` gives an error, because the competition reads `submission.parquet`. Select `submission.parquet` first.
+
+### What the Qwen speed test measured
+
+| Question | Answer |
+|---|---|
+| Does the model start within 15 minutes? | **Yes, at 672 s (11.2 min)**, leaving 3.8 min to spare |
+| Where does startup time go? | 541 s just reading 185 GB of model files, 87 s unpacking the server |
+| How often does it act in Off Line? | 148 decisions in 1 minute, median step 0.25 s, slowest 5 % 0.31 s |
+| How often does it act in Asteroid Capitalist? | 117 decisions in 1 minute, median step 0.42 s, slowest 5 % 0.52 s |
+| How often does the coach think? | 7 times in 2 minutes, about 16 s each |
+| GPU time used | 14 minutes |
+
+For comparison, our Gemma agent made **43 decisions a minute**, one every 1.4 seconds. The Qwen setup acts **about 3 times as often**. Two designs make that possible:
+
+- **A fast actor.** It replies in about a quarter of a second, while a slow coach thinks for about 16 s in the background and passes on advice.
+- **Short replies.** The actor answers with a tiny command such as `hold ArrowLeft 200`, not a full JSON action.
+
+In Asteroid Capitalist the first commands were clicks stepping down the middle of the screen (`click 50%,20%`, then 26 %, 32 %...). This is the "start step", which probes for a menu button before the model takes over.
+
+What the test did not measure: the score. Our cell timed the agent but did not read the game's score. Next time, a test cell should read the score too.
+
+### What this means for us
+
+The Qwen setup fits the rules, but with less than 4 minutes to spare at startup, and it acts 3 times as often as Gemma. The research found that speed alone did not raise scores, so the next question is whether it plays *better* on games it hasn't seen. Our submission's score gives us the Gemma side of that comparison.
