@@ -2,6 +2,7 @@
 
     .venv/bin/python tools/build_kaggle_cells.py memory    -> kaggle/agent3_notebook.ipynb
     .venv/bin/python tools/build_kaggle_cells.py motion    -> kaggle/motion_notebook.ipynb
+    .venv/bin/python tools/build_kaggle_cells.py submit    -> kaggle/submit_notebook.ipynb (for a competition entry)
 
 It is the Gemma starter's setup cell (kaggle/starter_setup.py), then our agent and a scored
 comparison of one switch off against on, with the other switch off. It does not submit anything. Our two source files are copied in unchanged, so the Mac and Kaggle always run the same code.
@@ -87,6 +88,45 @@ META = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language"
                                    {"sourceType": "modelInstanceVersion", "sourceId": 897258}]}}
 
 
+# Plugs Gemma into our agent and hands the agent to the competition's server (the starter's step 4).
+SUBMIT = '''import os, sys
+os.environ.setdefault("GGA_TRACE_DIR", "/tmp/trace")   # the agent's notes go out of the way
+if "/kaggle/working" not in sys.path:
+    sys.path.insert(0, "/kaggle/working")
+import vision_agent
+
+
+def ask(images, system, user, start):
+    messages = [{"role": "system", "content": [{"type": "text", "text": system}]},
+                {"role": "user", "content": [{"type": "image"} for _ in images] + [{"type": "text", "text": user}]}]
+    prompt = processor.apply_chat_template(messages, add_generation_prompt=True) + start
+    inputs = processor(text=prompt, images=images, return_tensors="pt").to(model.device)
+    reply = model.generate(**inputs, max_new_tokens=64, do_sample=False, prompt_lookup_num_tokens=20)
+    return processor.decode(reply[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
+
+
+vision_agent.set_model(ask)
+print("memory", vision_agent.MEMORY, "held", vision_agent.HELD, "motion", vision_agent.MOTION)
+Agent = vision_agent.Agent
+
+from kaggle_evaluation.gga.gga_inference_server import GGAInferenceServer
+Path("/kaggle/working/agent.py").write_text("from __main__ import Agent\\n")  # the server loads the agent from this file
+GGAInferenceServer().run()
+'''
+
+
+def submit_notebook():
+    cells = [cell("markdown", "# Agent 3: competition entry\n\nGemma 4 31B with our agent 3 (memory off, motion off, "
+                  "told which keys are held down). Setup and serving come from the host's "
+                  "[Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0)."),
+             cell("code", (ROOT / "kaggle/starter_setup.py").read_text()),
+             cell("code", "%%writefile /kaggle/working/vision_agent.py\n" + (ROOT / "agents/vision_agent.py").read_text()),
+             cell("code", SUBMIT)]
+    out = ROOT / "kaggle/submit_notebook.ipynb"
+    out.write_text(json.dumps({"cells": cells, "metadata": META, "nbformat": 4, "nbformat_minor": 4}, indent=1))
+    print("wrote", out)
+
+
 def cell(kind, text):
     c = {"cell_type": kind, "metadata": {}, "source": text.splitlines(keepends=True)}
     return c | ({"outputs": [], "execution_count": None} if kind == "code" else {})
@@ -101,8 +141,10 @@ EXPERIMENTS = {
 
 
 def main():
+    if sys.argv[1:] == ["submit"]:
+        return submit_notebook()
     if len(sys.argv) != 2 or sys.argv[1] not in EXPERIMENTS:
-        sys.exit("usage: build_kaggle_cells.py " + "|".join(EXPERIMENTS))
+        sys.exit("usage: build_kaggle_cells.py " + "|".join([*EXPERIMENTS, "submit"]))
     switch = sys.argv[1]
     filename, values, title = EXPERIMENTS[switch]
     cells = [cell("markdown", title + "\n\n"

@@ -545,3 +545,29 @@ Three games, three seeds each, one minute per game. Gemma 4 31B, with the earlie
 ### Decision
 
 Memory stays off. Its switch remains so the code can be studied. The motion test is not worth a GPU place for now: the research gave similar ideas little support, and the next places should go to the plan in entry 11.
+
+---
+
+## Entry 14 — 16 December 2026 — Two runs queued: a speed test and our first entry
+
+### 1. The Qwen speed test
+
+The best public notebooks use **Qwen3.8-Flash-Next**, a much bigger model than Gemma: 125B parameters, but only 6B work on each word, so it can be fast. We copied the public notebook "GGA Agent 0.429+" (by ozertuu, built on the work of many others) as a private notebook, [`kaggle/qwen_timing_notebook.ipynb`](../kaggle/qwen_timing_notebook.ipynb) (kept out of git because it is someone else's code). We added one cell and changed nothing else. The cell answers three questions:
+
+- **Does the model server start in time?** The competition allows 15 minutes from the notebook's start. The cell prints how many seconds it took.
+- **How long does each decision take?** It plays one minute of Off Line and one of Asteroid Capitalist with the model, not with the scripted solvers that normally play the sample games. It prints the median, the slowest 5 % and the slowest decision.
+- **What does the agent send?** It prints the first few commands.
+
+Lesson: the public notebook listed every input but one, a notebook called "GGA SGLang Cache Builder" whose files cut startup time. We added it by hand. Always compare a copied notebook's inputs with the original's.
+
+### 2. Our first competition entry
+
+[`kaggle/submit_notebook.ipynb`](../kaggle/submit_notebook.ipynb), built by `tools/build_kaggle_cells.py submit`. It is the host's setup cell, our agent 3 (memory off, motion off, told which keys are held down), and the host's last cell, which hands the agent to the competition's server.
+
+How a code competition entry works:
+
+1. **Save & Run All** runs the notebook once. Here the server cell just writes a placeholder file and stops, so this is quick.
+2. Then that saved version is **submitted**. Kaggle runs it again on its own machines, with the real server, and plays all 32 games, 10 minutes each.
+3. The score appears on the leaderboard hours later. Public leaderboard: 16 games. Private leaderboard: the other 16.
+
+What we expect: our agent plays the four sample games with Gemma, not with scripted solvers. The research found such solvers are worth up to 0.25 of the public score, so our entry will sit well below the top. That is fine. It is our own honest baseline, and it shows whether a scored run uses our 30 GPU hours.
