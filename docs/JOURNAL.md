@@ -607,3 +607,20 @@ What the test did not measure: the score. Our cell timed the agent but did not r
 ### What this means for us
 
 The Qwen setup fits the rules, but with less than 4 minutes to spare at startup, and it acts 3 times as often as Gemma. The research found that speed alone did not raise scores, so the next question is whether it plays *better* on games it hasn't seen. Our submission's score gives us the Gemma side of that comparison.
+
+---
+
+## Entry 16 — 18 December 2026 — Our first score: 0.102
+
+**Public score 0.102**, rank 2,257 of about 3,031 teams. The leader has 0.588, and 49th place has 0.428.
+
+We had guessed 0.04 to 0.10 (best guess 0.07), so Gemma did a little better than expected. This is our baseline: Gemma with our agent 3, memory off, told which keys are held down, and no scripted solvers for the sample games.
+
+### Two questions answered
+
+1. **Do scored runs use our GPU hours? No.** Our quota read 0:41 of 30 hours after the scored run. That is exactly our own runs: 26 min earlier, 14 for the Qwen test, 1 for the entry. Playing all the games takes hours, and none of it counted. So submissions are free apart from the daily limit of 5. That makes a submission the cheapest full-length test we have.
+2. **Where are we?** Around 0.10. Most teams between 0.40 and 0.59 use the scripted sample-game solvers, which the research found are worth up to 0.25 of the public score.
+
+### What this changes
+
+Submissions are free and play every game at full length, so we should use them to test ideas instead of spending GPU hours on our own one-minute tests. The catch is noise: a single submission varies by about ±0.02, so only a change of 0.04 or more is clearly real.
