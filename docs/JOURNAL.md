@@ -699,3 +699,21 @@ Three mistakes were found and fixed on the way, each a good lesson:
 Its own run took 425 s, half of last time's 848 s. Qwen was **ready at 407 s (6.8 min)**, against 672 s with the older cache notebook. The renamed cache notebook ("GGA 0.397+ SGLang Cache Builder") works with version 22 and starts much faster, leaving 8 minutes of margin before the 15-minute limit. The other likely reason for the speed-up is that the 185 GB of model files were read faster this time; Kaggle disks vary.
 
 This entry and our Gemma baseline (0.102) play the same way: no scripts, every game played by the model. So the two scores compare **Qwen + coach** directly against **Gemma alone** on games they have no script for.
+
+---
+
+## Entry 20 — 20 December 2026 — Gemma + scripts: submitted
+
+"GGA Agent 3 with solvers", version 1, was submitted with the description "Agent 3 (Gemma) + public sample-game solvers (huikang)". Its own run took 59 s. The log showed `memory 0 held 1 motion 0.0`, all four `solver ok:` lines, and the server loading our agent. The score comes in a few hours.
+
+Two submissions are now waiting for scores:
+
+| Entry | Sample games played by | Hidden games played by | Expected |
+|---|---|---|---|
+| Gemma baseline (done) | Gemma | Gemma | **0.102** |
+| Qwen no solvers | Qwen + coach | Qwen + coach | about 0.10–0.20 |
+| Gemma + solvers | scripts | Gemma | about 0.30 |
+
+**How to read them together:** Gemma + solvers minus the Gemma baseline is roughly the value of the scripts on the public board. That number counts for nothing on the private board.
+
+Lesson: the first click on Submit missed and nothing was submitted. Always check that the entry appears under My Submissions, and that the "submissions remaining today" count went down.
