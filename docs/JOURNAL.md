@@ -689,3 +689,13 @@ Three mistakes were found and fixed on the way, each a good lesson:
 **One safety fix:** the agent now works even if `start_step.py` is missing, and the notebook builder ships the file next to the agent.
 
 **Next:** test it for real as one change per submission, `GGA_START=1` against our 0.102 baseline. Its gain, if any, should show on hidden games that stall on a title screen.
+
+---
+
+## Entry 19 — 20 December 2026 — Qwen without scripts: submitted
+
+"GGA Qwen no solvers", version 1, was submitted with the description "Qwen stack (ozertuu v22), sample-game solvers off". Kaggle is now playing it on every game, and the score comes in a few hours.
+
+Its own run took 425 s, half of last time's 848 s. Qwen was **ready at 407 s (6.8 min)**, against 672 s with the older cache notebook. The renamed cache notebook ("GGA 0.397+ SGLang Cache Builder") works with version 22 and starts much faster, leaving 8 minutes of margin before the 15-minute limit. The other likely reason for the speed-up is that the 185 GB of model files were read faster this time; Kaggle disks vary.
+
+This entry and our Gemma baseline (0.102) play the same way: no scripts, every game played by the model. So the two scores compare **Qwen + coach** directly against **Gemma alone** on games they have no script for.
