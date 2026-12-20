@@ -815,3 +815,16 @@ On top of that, Qwen has a **slow coach** (it writes SCREEN / SCORE / LEARNED / 
    - not restarting when unsure (restart detectors hurt one team)
 
 **Lesson:** read the strong baseline's code before building features. We built two things that a stronger entry already had. Still, building them in a small agent we understand made the Qwen code much quicker to read.
+
+---
+
+## Entry 26 — 20 December 2026 — Using the second GPU slot: Qwen + scripts queued
+
+Kaggle lets us have 2 GPU runs queued at once, and only the moves run was in line. So we queued a second one: **"GGA Qwen with solvers v2"**. It is the Qwen stack (ozertuu v22) with the public sample-game scripts back on, unchanged otherwise. Expected public score: about 0.35–0.43. It is our first try at the 0.40 public mark.
+
+**Lesson (inputs get lost on import):** a notebook file (.ipynb) only remembers the inputs listed in its metadata. Kaggle's "Import Notebook" dropped them all, including the "GGA 0.397+ SGLang Cache Builder" notebook, which was never in the metadata. The fix that worked:
+1. open our working "GGA Qwen no solvers" notebook and use **Copy & edit**, which keeps every input;
+2. import the new .ipynb into that copy;
+3. add the cache-builder notebook back by hand (Add Input → Notebooks), then set the GPU.
+
+The first attempt left an unused notebook, "GGA Qwen with solvers", with no inputs. It was never run.
