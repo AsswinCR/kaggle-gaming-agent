@@ -880,3 +880,28 @@ Now 2 entries are scoring (start step and moves), so Kaggle's limit of 2 is reac
 **Decision:** stop adding features to Gemma agent 3. Our two careful one-change tests have shown the simple agent is not where the points are. Build on Qwen from now on, and test ideas Qwen does not already have.
 
 **Lesson:** a one-change test that says "no" is still worth its submission. It saved us from stacking more features on the wrong base.
+
+---
+
+## Entry 30 — 21 December 2026 — Qwen + scripts: 0.351, our best public score
+
+| Entry | Public score |
+|---|---|
+| Gemma baseline | 0.102 |
+| Gemma + start step | 0.108 |
+| Gemma + moves | 0.086 |
+| Qwen, no scripts | 0.148 |
+| Gemma + sample-game scripts | 0.323 |
+| **Qwen + sample-game scripts** | **0.351** |
+
+**What the scripts add:** 0.351 − 0.148 = **0.203** for Qwen, about the same as the 0.221 they added to Gemma. As expected, the scripts lift the 4 sample games almost to human level, whoever plays the rest.
+
+**Why it's below the notebook's "0.429":** the public notebook's title number came from a different version and from its author's own runs, and one run varies by about 0.02. Our copy is version 22 unchanged, so 0.351 is a fair measure of it today. Lesson: a notebook's title score is a claim, not a promise.
+
+**What really counts:** the private board has no sample games. There, Qwen + scripts should play like Qwen without scripts (0.148 on the public board) and Gemma + scripts like Gemma (about 0.10). So of our entries, **the two Qwen ones are our best bets for the final ranking**, and 0.351 is our best public number.
+
+**Summary of this round (5 submissions, about 20 hours):**
+1. Qwen beats Gemma on unseen games by about 0.05.
+2. Our start step and moves don't help Gemma. Qwen's lead comes from the whole package, not from those two features.
+3. The sample-game scripts add about 0.2 on the public board and nothing on the private one.
+4. Next: build on Qwen, testing ideas Qwen does not have yet, one change per submission.
