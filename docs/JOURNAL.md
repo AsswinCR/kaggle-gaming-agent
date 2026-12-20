@@ -717,3 +717,17 @@ Two submissions are now waiting for scores:
 **How to read them together:** Gemma + solvers minus the Gemma baseline is roughly the value of the scripts on the public board. That number counts for nothing on the private board.
 
 Lesson: the first click on Submit missed and nothing was submitted. Always check that the entry appears under My Submissions, and that the "submissions remaining today" count went down.
+
+---
+
+## Entry 21 — 20 December 2026 — A new limit: only 2 submissions scoring at once
+
+The start-step entry ("GGA Agent 3 start step") finished its own run (63 s). Its log showed `start step 1 memory 0 held 1 motion 0.0` and the server loaded our agent. But Kaggle refused the submission: "Your team already has 2 pending submissions; please wait for one to finish scoring."
+
+So Kaggle has **three** limits:
+
+1. At most **2 GPU runs** queued or running.
+2. At most **5 submissions a day**.
+3. At most **2 submissions being scored** at a time. A scored run takes hours, so this one really sets the pace.
+
+That makes each submission place worth more. Plan the next test while the current ones are scoring, so it is ready the moment a place frees up. The start-step entry is ready, and an automatic check submits it as soon as one of the two scoring entries finishes.
