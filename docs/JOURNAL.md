@@ -856,3 +856,27 @@ Now 2 entries are scoring (start step and moves), so Kaggle's limit of 2 is reac
 **Lesson:** a fix can work perfectly (games started sooner) and still not move the score, because it fixed a small part of the problem. Ask "how many points could this possibly win?" before building it.
 
 **Submitted:** "GGA Qwen with solvers v2" (Qwen + the public sample-game scripts, unchanged). Its run was ready at 574 s and loaded the agent. Expected public score about 0.35–0.43, against 0.148 without scripts. That was the last of today's 5 submissions.
+
+---
+
+## Entry 29 — 21 December 2026 — Moves: 0.086 (no gain, maybe slightly worse)
+
+| Entry (each is one change on the Gemma baseline) | Public score | Change |
+|---|---|---|
+| Gemma baseline | 0.102 | — |
+| + start step | 0.108 | +0.006 |
+| + moves (up to 6 taps per reply) | **0.086** | **−0.016** |
+| Qwen, no scripts (for comparison) | 0.148 | +0.046 |
+
+**The moves action did not help.** −0.016 is inside the noise (about 0.018), so the honest reading is "no change, possibly a little worse". It is certainly not the +0.04 we hoped for.
+
+**Likely reasons (guesses, not checked, since we cannot see the hidden games):**
+- Gemma may use `moves` where it hurts. In real-time games, a burst of 6 taps followed by about 1.2 s of waiting is worse than one well-timed input.
+- In turn-based games, a 6-step plan made from one blurry 768 px screenshot often walks into walls. More moves from a bad plan are not better.
+- Fewer model calls per minute means fewer chances to notice a mistake.
+
+**What it tells us about Qwen's lead:** neither feature on its own moves Gemma toward 0.148. Qwen's lead is not "start step + several moves". It comes from the whole package working together: a faster model (about 0.3 s per step against 1.4 s), the coach that writes a plan every ~16 s, the sharper screen, and a "live or turns" mode that decides **when** to use multi-moves.
+
+**Decision:** stop adding features to Gemma agent 3. Our two careful one-change tests have shown the simple agent is not where the points are. Build on Qwen from now on, and test ideas Qwen does not already have.
+
+**Lesson:** a one-change test that says "no" is still worth its submission. It saved us from stacking more features on the wrong base.
