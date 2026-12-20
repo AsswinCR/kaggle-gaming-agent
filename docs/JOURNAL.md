@@ -766,3 +766,27 @@ The scripts add **0.221**, far more than any change to the agent itself. The pub
 **What it confirms:** our guess was about 0.30, and the "0.25 from scripts" we read in public notebooks matches what we saw. The real contest is the 12 hidden public games and the 16 private ones. On those, Qwen (0.148) leads Gemma (0.102) for now.
 
 Still scoring: the start-step entry. If it beats 0.102 by more than 0.04, the start step helps on unseen games.
+
+---
+
+## Entry 24 — 20 December 2026 — Built: several moves in one reply
+
+**The problem** (from `docs/research/blarglike_zero.md`): our agent makes one action every 1.4 s. In a game where one key press is one step, like Blarglike (a grid dungeon) or any menu, that is only about 43 steps a minute. The public Blarglike solver instead sends up to 8 key taps at once.
+
+**What we built** (`agents/vision_agent.py`, switch `GGA_MOVES`, off by default):
+- The model may now also reply `{"tool":"moves","params":{"keys":["ArrowRight","ArrowRight","ArrowUp"]}}`.
+- Our code turns that into one timed `sequence`: each key is pressed for 2 frames, then released for 2 frames. That is 0.2 s per tap, so 6 taps take 1.2 s.
+- While those taps are playing, the agent answers `skip` without asking the model, so its own plan isn't cut short.
+- A longer list is cut to 6 keys rather than refused. An empty list or a wrong shape becomes a skip, as with any bad reply.
+
+**Checked on the Mac** (stand-in model, Blarglike, 1 min, run 065):
+- 14 move lists became key sequences, and the game accepted every one (0 action errors).
+- The bad move replies (an empty list, a plain string, an unknown key) turned into skips without crashing.
+- The agent waited correctly while its taps were playing.
+- With the switch off, the rules text is byte-for-byte the same as before, and a `moves` reply is refused. So the baseline is untouched.
+
+**Entry ready:** `kaggle/submit_moves_notebook.ipynb`, the baseline plus `GGA_MOVES=6` and nothing else, compared against 0.102. Builder mode: `submit-moves`.
+
+**Lesson (a small bug of mine):** in the builder I put the new code after the line that adds the cell, so the change never reached the notebook. A check that printed the cell's switch lines caught it before upload. Always look at what was built, not at what you meant to build.
+
+**What we expect:** a real gain on turn-based and menu-heavy hidden games. No change on fast action games, where the model shouldn't choose moves. The risk is that it wastes steps on bad plans.

@@ -7,6 +7,8 @@
         (the same entry, with the public scripted solvers playing the four sample games)
     .venv/bin/python tools/build_kaggle_cells.py submit-start -> kaggle/submit_start_notebook.ipynb
         (the same entry as submit, with the start step on: GGA_START=1)
+    .venv/bin/python tools/build_kaggle_cells.py submit-moves -> kaggle/submit_moves_notebook.ipynb
+        (the same entry as submit, with the moves action on: GGA_MOVES=6)
 
 It is the Gemma starter's setup cell (kaggle/starter_setup.py), then our agent and a scored
 comparison of one switch off against on, with the other switch off. It does not submit anything. Our two source files are copied in unchanged, so the Mac and Kaggle always run the same code.
@@ -154,7 +156,7 @@ def committed(path):
     return subprocess.run(["git", "show", f"HEAD:{path}"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
-def submit_notebook(solvers=False, start=False):
+def submit_notebook(solvers=False, start=False, moves=False):
     cells = [cell("markdown", "# Agent 3: competition entry\n\nGemma 4 31B with our agent 3 (memory off, motion off, "
                   "told which keys are held down). Setup and serving come from the host's "
                   "[Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0)."),
@@ -179,8 +181,16 @@ def submit_notebook(solvers=False, start=False):
         serve = serve.replace("import vision_agent\n", 'os.environ["GGA_START"] = "1"           # the one change from our baseline entry\nimport vision_agent\n')
         serve = serve.replace('print("memory", vision_agent.MEMORY,',
                               'assert vision_agent.StartStep is not None, "start_step.py did not load"\nprint("start step", vision_agent.START_STEP, "memory", vision_agent.MEMORY,')
+    if moves:
+        cells[0] = cell("markdown", "# Agent 3 + moves: competition entry\n\nGemma 4 31B with our agent 3 (memory off, motion off, "
+                        "told which keys are held down) and the moves action on (GGA_MOVES=6): the model may reply with up to 6 "
+                        "key taps at once, played as one timed sequence, for games where one press is one step. Setup and serving "
+                        "come from the host's [Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0).")
+        serve = serve.replace("import vision_agent\n", 'os.environ["GGA_MOVES"] = "6"           # the one change from our baseline entry\nimport vision_agent\n')
+        serve = serve.replace('print("memory", vision_agent.MEMORY,', 'print("moves", vision_agent.MOVES, "start step", vision_agent.START_STEP, "memory", vision_agent.MEMORY,')
     cells.append(cell("code", serve))
-    out = ROOT / ("kaggle/submit_solvers_notebook.ipynb" if solvers else
+    out = ROOT / ("kaggle/submit_moves_notebook.ipynb" if moves else
+                  "kaggle/submit_solvers_notebook.ipynb" if solvers else
                   "kaggle/submit_start_notebook.ipynb" if start else "kaggle/submit_notebook.ipynb")
     out.write_text(json.dumps({"cells": cells, "metadata": META, "nbformat": 4, "nbformat_minor": 4}, indent=1))
     print("wrote", out)
@@ -206,6 +216,8 @@ def main():
         return submit_notebook(solvers=True)
     if sys.argv[1:] == ["submit-start"]:
         return submit_notebook(start=True)
+    if sys.argv[1:] == ["submit-moves"]:
+        return submit_notebook(moves=True)
     if len(sys.argv) != 2 or sys.argv[1] not in EXPERIMENTS:
         sys.exit("usage: build_kaggle_cells.py " + "|".join([*EXPERIMENTS, "submit"]))
     switch = sys.argv[1]
