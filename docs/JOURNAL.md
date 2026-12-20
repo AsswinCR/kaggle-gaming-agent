@@ -731,3 +731,20 @@ So Kaggle has **three** limits:
 3. At most **2 submissions being scored** at a time. A scored run takes hours, so this one really sets the pace.
 
 That makes each submission place worth more. Plan the next test while the current ones are scoring, so it is ready the moment a place frees up. The start-step entry is ready, and an automatic check submits it as soon as one of the two scoring entries finishes.
+
+---
+
+## Entry 22 — 20 December 2026 — Qwen without scripts: 0.148
+
+| Entry | Who plays every game | Public score |
+|---|---|---|
+| Gemma baseline | Gemma, one action per 1.4 s | 0.102 |
+| **Qwen, no scripts** | Qwen fast actor + slow coach, about 3 actions a second | **0.148** |
+
+**Qwen is about 0.046 better**, just above the 0.04 we said a single comparison needs before we believe it. So the "fast player + slow coach" setup really does play unseen games better than our simple Gemma agent, but by less than the public notebooks' 0.33–0.41 suggests. Most of that gap came from the sample-game scripts.
+
+My guess was 0.14 (range 0.10–0.20). It landed close.
+
+**What it means for us:** Qwen's setup is the stronger base for the hidden games, which decide the ranking. But it is a large codebase written by others, and our own Gemma agent is the one we understand line by line. The next entries will show how much our own fixes (the start step, and later "several moves at once") add to Gemma. Then we decide whether to keep improving Gemma or move our fixes onto Qwen.
+
+**Submitted now:** "GGA Agent 3 start step" (Gemma + start step on, no scripts), compared against the 0.102 baseline. Still scoring: "GGA Agent 3 with solvers". 3 submissions remain today.
