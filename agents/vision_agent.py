@@ -35,9 +35,22 @@ from PIL import Image
 
 from gga.protocol import Action, validate
 
+try:
+    from start_step import StartStep
+except ImportError:                       # imported by file path, so look beside this file
+    try:
+        import importlib.util as _u
+        _spec = _u.spec_from_file_location("start_step", Path(__file__).with_name("start_step.py"))
+        _mod = _u.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        StartStep = _mod.StartStep
+    except (ImportError, FileNotFoundError, AttributeError):
+        StartStep = None                  # no start_step.py shipped: the agent still works, without a start step
+
 MEMORY = int(os.environ.get("GGA_MEMORY", "0"))                # how many past actions to show (0: off)
 HELD = int(os.environ.get("GGA_HELD", "1"))                    # tell the model what is held (0: starter wording)
 MOTION = float(os.environ.get("GGA_MOTION", "0"))               # show a picture from this many seconds ago (0: off)
+START_STEP = int(os.environ.get("GGA_START", "0"))               # try cheap start inputs on menus, no model (0: off)
 REPLY_SECONDS = float(os.environ.get("GGA_REPLY_SECONDS", "1.25"))
 START = '{"tool":"'                                           # the reply's first characters, written by us
 THUMB = (64, 40)
@@ -134,6 +147,7 @@ class Agent:
         self.waiting: tuple[float, str] | None = None     # the one before it: its effect shows in this screenshot
         self.thumb: bytes | None = None
         self.next_frame_save = 0.0
+        self.starter = StartStep() if START_STEP and StartStep else None
 
     def step(self, obs, tools) -> Action:
         began = time.time()
@@ -145,6 +159,16 @@ class Agent:
 
         picture = Image.open(io.BytesIO(obs.image)).convert("RGB")
         self._remember(obs, picture)
+        probe = self.starter.next_action(obs, picture) if self.starter else None
+        if probe:                                          # start step: a plain input, no model call
+            self.earlier = None
+            action = Action(probe["tool"], to_pixels(probe["params"], obs.info["width"], obs.info["height"]))
+            raw = json.dumps(probe)
+            self.last_action = raw
+            self.latest = (obs.elapsed_s, "(start probe) " + raw if probe["tool"] != "skip" else "(waiting)")
+            self.thought_s = time.time() - began
+            self._log(obs, "start step", raw, action, None)
+            return action
         picture.thumbnail((768, 768))
         self.earlier = self._earlier(obs)
         images, system, user = [picture], RULES + (HELD_RULES if HELD else "") + (MEMORY_RULES if MEMORY else ""), self._prompt(obs)

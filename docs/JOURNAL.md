@@ -660,3 +660,32 @@ Several points are still guesses (marked [G] in the report), because we have nev
 ### Rule for what comes next
 
 **One change per submission.** Submissions are free and play every game for the full 10 minutes, but scores wobble by about ±0.02, so we change one thing at a time and only believe gains above about 0.04.
+
+---
+
+## Entry 18 — 20 December 2026 — A start step that gets games off their menus
+
+The second helper built a **start step**: [`agents/start_step.py`](../agents/start_step.py), explained in [docs/research/start_step.md](research/start_step.md). It is off by default. `GGA_START=1` turns it on.
+
+**The idea:** many games open on a menu ("press Space", "click PLAY"). A vision model can spend precious seconds, or the whole game, pressing the wrong thing. For the first 30 seconds, the start step tries cheap inputs without asking the model: Space, Enter, then clicks down the middle of the screen from the top. It watches a tiny grey copy of the screen, and once the game is clearly moving, it hands over to the model.
+
+**On the Mac**, with the stand-in model, so this measures when each game started, not how well it was played:
+
+| Game | Without | With start step |
+|---|---|---|
+| Off Line | first Space at 8.6 s | game running at 2.4 s |
+| Asteroid Capitalist | PLAY hit by luck at 5.8 s | PLAY hit at 5.0 s |
+| Blarglike | first Space at 8.6 s | game running at 1.6 s |
+| Cavebots | **stuck in menus the whole minute** | PLAY hit at 3.0 s |
+
+Three mistakes were found and fixed on the way, each a good lesson:
+
+1. **The obvious click is not always right.** Clicking the screen centre hit SETTINGS in Cavebots, so the sweep now starts near the top.
+2. **A quiet game looked like a menu,** so the step kept clicking inside a running game.
+3. **An animated menu looked like a running game,** so no probes were played. A moving screen alone is no longer proof.
+
+**Kept off:** a "rescue" that probes again when the screen freezes mid-game. With the stand-in it fired inside running games, and the research warned that one team's restart detector cost them 0.36 → 0.22.
+
+**One safety fix:** the agent now works even if `start_step.py` is missing, and the notebook builder ships the file next to the agent.
+
+**Next:** test it for real as one change per submission, `GGA_START=1` against our 0.102 baseline. Its gain, if any, should show on hidden games that stall on a title screen.

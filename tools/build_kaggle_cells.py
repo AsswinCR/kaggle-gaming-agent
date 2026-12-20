@@ -157,7 +157,8 @@ def submit_notebook(solvers=False):
                   "told which keys are held down). Setup and serving come from the host's "
                   "[Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0)."),
              cell("code", (ROOT / "kaggle/starter_setup.py").read_text()),
-             cell("code", "%%writefile /kaggle/working/vision_agent.py\n" + committed("agents/vision_agent.py"))]
+             cell("code", "%%writefile /kaggle/working/vision_agent.py\n" + committed("agents/vision_agent.py")),
+             cell("code", "%%writefile /kaggle/working/start_step.py\n" + committed("agents/start_step.py"))]
     if solvers:
         cells[0] = cell("markdown", "# Agent 3 + public sample-game solvers: competition entry\n\nGemma 4 31B with our agent 3 "
                         "(memory off, motion off, told which keys are held down) plays every game except the four sample games, "
@@ -200,7 +201,7 @@ def main():
                   "Setup comes from the host's [Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) "
                   "(Apache 2.0). This notebook does not submit anything."),
              cell("code", (ROOT / "kaggle/starter_setup.py").read_text())]
-    for name in ("agents/vision_agent.py", "tools/local_readers.py"):
+    for name in ("agents/vision_agent.py", "agents/start_step.py", "tools/local_readers.py"):
         cells.append(cell("code", f"%%writefile /kaggle/working/{Path(name).name}\n" + (ROOT / name).read_text()))
     cells.append(cell("code", PLAY.replace("@SWITCH@", switch).replace("@VALUES@", str(values))))
     out = ROOT / "kaggle" / filename
