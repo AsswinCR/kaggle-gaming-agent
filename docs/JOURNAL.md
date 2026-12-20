@@ -748,3 +748,21 @@ My guess was 0.14 (range 0.10–0.20). It landed close.
 **What it means for us:** Qwen's setup is the stronger base for the hidden games, which decide the ranking. But it is a large codebase written by others, and our own Gemma agent is the one we understand line by line. The next entries will show how much our own fixes (the start step, and later "several moves at once") add to Gemma. Then we decide whether to keep improving Gemma or move our fixes onto Qwen.
 
 **Submitted now:** "GGA Agent 3 start step" (Gemma + start step on, no scripts), compared against the 0.102 baseline. Still scoring: "GGA Agent 3 with solvers". 3 submissions remain today.
+
+---
+
+## Entry 23 — 20 December 2026 — Gemma + sample-game scripts: 0.323
+
+| Entry | Public score |
+|---|---|
+| Gemma baseline | 0.102 |
+| Qwen, no scripts | 0.148 |
+| **Gemma + sample-game scripts** | **0.323** |
+
+The scripts add **0.221**, far more than any change to the agent itself. The public board averages 16 games, and the scripts only touch 4 of them. So on those 4 games they lifted the score by about 0.221 × 16 / 4 ≈ **0.88 each**, close to human level.
+
+**Why we must not trust it:** the private board, which decides the final ranking, uses the other 16 games, and none of them is a sample game. There the scripts do nothing, and this entry plays exactly like the 0.102 baseline. The 0.323 helps our place on the public board, but it says nothing about how good the agent is.
+
+**What it confirms:** our guess was about 0.30, and the "0.25 from scripts" we read in public notebooks matches what we saw. The real contest is the 12 hidden public games and the 16 private ones. On those, Qwen (0.148) leads Gemma (0.102) for now.
+
+Still scoring: the start-step entry. If it beats 0.102 by more than 0.04, the start step helps on unseen games.
