@@ -828,3 +828,13 @@ Kaggle lets us have 2 GPU runs queued at once, and only the moves run was in lin
 3. add the cache-builder notebook back by hand (Add Input → Notebooks), then set the GPU.
 
 The first attempt left an unused notebook, "GGA Qwen with solvers", with no inputs. It was never run.
+
+---
+
+## Entry 27 — 20 December 2026 — Moves entry submitted
+
+"GGA Agent 3 moves" waited about 4 hours for a GPU, then ran in 76 s. Its log showed `moves 6 start step 0 memory 0 held 1 motion 0.0`, the server loaded our agent, and there were no errors. It is submitted and scoring.
+
+It is the 0.102 Gemma baseline with one change: the model may reply with up to 6 key taps at once. If it scores above about 0.14, the moves action really helps on unseen games. The score should come in about 6–7 hours.
+
+Now 2 entries are scoring (start step and moves), so Kaggle's limit of 2 is reached. "GGA Qwen with solvers v2" is still queued for a GPU, and its auto-submit check will wait for a free place.
