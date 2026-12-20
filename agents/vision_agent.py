@@ -20,6 +20,12 @@ HELD (GGA_HELD, 1 is on). The starter's rules say a sequence holds keys "until y
 actually keeps them held through click, move and press_key too, until a new sequence changes them, and the starter
 never shows what is held. With HELD on, the rules say so and each turn lists the keys and buttons really down.
 With HELD, MEMORY and MOTION off, the agent behaves like the starter, which is the baseline to compare against.
+
+MOVES (GGA_MOVES, the most keys in one reply; 0 is off). One reply is one action, about one every 1.4 s, so in a
+game where one key press is one step (a grid, a menu) the agent takes about 43 steps a minute. With MOVES on the model
+may reply {"tool":"moves","params":{"keys":[...]}}: the keys are tapped one after another as a single timed sequence
+(press 2 frames, release 2 frames, as the public Blarglike solver does), and while it plays the agent answers skip
+without asking the model.
 """
 from __future__ import annotations
 
@@ -51,6 +57,8 @@ MEMORY = int(os.environ.get("GGA_MEMORY", "0"))                # how many past a
 HELD = int(os.environ.get("GGA_HELD", "1"))                    # tell the model what is held (0: starter wording)
 MOTION = float(os.environ.get("GGA_MOTION", "0"))               # show a picture from this many seconds ago (0: off)
 START_STEP = int(os.environ.get("GGA_START", "0"))               # try cheap start inputs on menus, no model (0: off)
+MOVES = int(os.environ.get("GGA_MOVES", "0"))                   # most keys in one "moves" reply (0: off)
+PRESS_FRAMES, GAP_FRAMES = 2, 2                                  # a moves tap: key down this long, then up this long
 REPLY_SECONDS = float(os.environ.get("GGA_REPLY_SECONDS", "1.25"))
 START = '{"tool":"'                                           # the reply's first characters, written by us
 THUMB = (64, 40)
@@ -88,6 +96,13 @@ HELD_RULES = '''
 Held keys and buttons stay down after your action, even when it is a click, move or press_key, until a sequence changes them.
 You are told what is down now. To let go of everything, send a sequence with empty keys and buttons.'''
 
+MOVES_RULES = '''
+
+You may also reply with several key taps at once:
+{{"tool":"moves","params":{{"keys":["ArrowRight","ArrowRight","ArrowUp"]}}}}
+    tap these keys one after another, one press each, at most {n} (anything held is let go first).
+    Use it where one key press is one step or one menu choice, to walk several steps in one reply.'''
+
 _model = None
 
 
@@ -111,11 +126,19 @@ class FakeModel:
            'sequence","params":{"steps":[5]}}',               # wrong shape inside
            'I would press Space here.']                       # not JSON
 
+    MOVES_GOOD = ['moves","params":{"keys":["ArrowRight","ArrowRight","ArrowDown"]}}',
+                  'moves","params":{"keys":["ArrowUp","ArrowUp","ArrowUp","ArrowLeft","ArrowLeft","ArrowUp","ArrowUp","ArrowUp","ArrowUp"]}}']
+    MOVES_BAD = ['moves","params":{"keys":[]}}',               # nothing to press
+                 'moves","params":{"keys":"ArrowUp"}}',         # not a list
+                 'moves","params":{"keys":["NotAKey"]}}']       # no such key
+
     def __init__(self) -> None:
         self.rng = random.Random(int(os.environ.get("GGA_SEED", "0")))
+        self.good = self.GOOD + (self.MOVES_GOOD * 2 if MOVES else [])
+        self.bad = self.BAD + (self.MOVES_BAD if MOVES else [])
 
     def __call__(self, images, system, user, start) -> str:
-        return self.rng.choice(self.GOOD if self.rng.random() < 0.8 else self.BAD)
+        return self.rng.choice(self.good if self.rng.random() < 0.8 else self.bad)
 
 
 def to_pixels(params: dict, width: int, height: int) -> dict:
@@ -148,6 +171,7 @@ class Agent:
         self.thumb: bytes | None = None
         self.next_frame_save = 0.0
         self.starter = StartStep() if START_STEP and StartStep else None
+        self.tapping = False                              # a moves sequence of ours may still be playing
 
     def step(self, obs, tools) -> Action:
         began = time.time()
@@ -169,9 +193,17 @@ class Agent:
             self.thought_s = time.time() - began
             self._log(obs, "start step", raw, action, None)
             return action
+        if self.tapping and getattr(obs, "program_left_s", 0.0) > 0.05:   # our taps are still playing: let them finish
+            self.earlier = None
+            self.thought_s = time.time() - began
+            self._log(obs, "moves still playing", "", Action("skip"), None)
+            return Action("skip")
+        self.tapping = False
         picture.thumbnail((768, 768))
         self.earlier = self._earlier(obs)
         images, system, user = [picture], RULES + (HELD_RULES if HELD else "") + (MEMORY_RULES if MEMORY else ""), self._prompt(obs)
+        if MOVES:
+            system += MOVES_RULES.format(n=MOVES)
         if self.earlier:
             then = Image.open(io.BytesIO(self.earlier[1])).convert("RGB")
             then.thumbnail((768, 768))
@@ -179,6 +211,7 @@ class Agent:
             user = f"The first screenshot is from {self.earlier[0]:.2f} s before the second.\n" + user
         raw = START + self.ask(images, system, user, START)
         action, problem = self._parse(raw, obs)
+        self.tapping = action.tool == "sequence" and raw.startswith(START + "moves")
 
         # What the model is told it did: the reply itself, as in the starter.
         self.last_action = raw
@@ -234,6 +267,8 @@ class Agent:
         width, height = obs.info["width"], obs.info["height"]
         try:
             choice = json.JSONDecoder().raw_decode(raw)[0]
+            if MOVES and choice["tool"] == "moves":
+                choice = {"tool": "sequence", "params": {"steps": taps(choice["params"]["keys"])}}
             params = to_pixels(choice["params"], width, height)
             validate(choice["tool"], params, width, height)     # the harness's own check
             return Action(choice["tool"], params), None
@@ -253,6 +288,16 @@ class Agent:
             "action": {"tool": action.tool, "params": action.params},
             "thought_s": round(self.thought_s, 3)}) + "\n")
         self.trace.flush()
+
+
+def taps(keys) -> list[dict]:
+    """A moves reply's keys as one sequence: each key down PRESS_FRAMES, then nothing GAP_FRAMES, then all up."""
+    if not isinstance(keys, list) or not keys or not all(isinstance(k, str) for k in keys):
+        raise ValueError("moves needs a non-empty list of key names")
+    steps = []
+    for key in keys[:MOVES]:                              # a longer plan is cut, not refused
+        steps += [{"keys": [key], "duration_frames": PRESS_FRAMES}, {"keys": [], "duration_frames": GAP_FRAMES}]
+    return steps + [{"keys": [], "duration_frames": 0}]
 
 
 def _compact(raw: str) -> str:
