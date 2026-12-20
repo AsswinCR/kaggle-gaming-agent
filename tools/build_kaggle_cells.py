@@ -3,6 +3,8 @@
     .venv/bin/python tools/build_kaggle_cells.py memory    -> kaggle/agent3_notebook.ipynb
     .venv/bin/python tools/build_kaggle_cells.py motion    -> kaggle/motion_notebook.ipynb
     .venv/bin/python tools/build_kaggle_cells.py submit    -> kaggle/submit_notebook.ipynb (for a competition entry)
+    .venv/bin/python tools/build_kaggle_cells.py submit-solvers -> kaggle/submit_solvers_notebook.ipynb
+        (the same entry, with the public scripted solvers playing the four sample games)
 
 It is the Gemma starter's setup cell (kaggle/starter_setup.py), then our agent and a scored
 comparison of one switch off against on, with the other switch off. It does not submit anything. Our two source files are copied in unchanged, so the Mac and Kaggle always run the same code.
@@ -115,14 +117,59 @@ GGAInferenceServer().run()
 '''
 
 
-def submit_notebook():
+SOLVER_AGENT = '''# Sample games -> the public scripted solvers; every other game -> our agent 3 (defined above).
+from solvers.dispatch import Agent as Dispatch
+
+OurAgent = Agent
+
+
+class Agent(Dispatch):
+    def __init__(self):
+        super().__init__(fallback=OurAgent())
+
+import importlib
+from solvers.dispatch import SOLVERS
+for game, module in SOLVERS.items():   # a solver that fails to load would silently fall back to our agent
+    importlib.import_module(module).Solver()
+    print("solver ok:", game)
+print("sample games: scripted solvers; other games:", OurAgent.__module__)
+'''
+
+
+def solver_cells():
+    """The public solvers (huikang, "GGA Public Solver"), taken from our local copy of a public notebook."""
+    source = ROOT / "kaggle/qwen_timing_notebook.ipynb"   # not in git: other authors' notebook
+    texts = ["".join(c["source"]) for c in json.loads(source.read_text())["cells"]]
+    files = [t for t in texts if t.startswith("%%writefile /kaggle/working/solvers/")]
+    assert len(files) == 7, len(files)
+    return [cell("code", "import os, sys\nos.makedirs('/kaggle/working/solvers', exist_ok=True)\n"
+                         "sys.path.insert(0, '/kaggle/working')\n")] + [cell("code", t) for t in files]
+
+
+def committed(path):
+    """A file as it is in the last commit, so half-finished edits never reach Kaggle."""
+    import subprocess
+    return subprocess.run(["git", "show", f"HEAD:{path}"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+
+
+def submit_notebook(solvers=False):
     cells = [cell("markdown", "# Agent 3: competition entry\n\nGemma 4 31B with our agent 3 (memory off, motion off, "
                   "told which keys are held down). Setup and serving come from the host's "
                   "[Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0)."),
              cell("code", (ROOT / "kaggle/starter_setup.py").read_text()),
-             cell("code", "%%writefile /kaggle/working/vision_agent.py\n" + (ROOT / "agents/vision_agent.py").read_text()),
-             cell("code", SUBMIT)]
-    out = ROOT / "kaggle/submit_notebook.ipynb"
+             cell("code", "%%writefile /kaggle/working/vision_agent.py\n" + committed("agents/vision_agent.py"))]
+    if solvers:
+        cells[0] = cell("markdown", "# Agent 3 + public sample-game solvers: competition entry\n\nGemma 4 31B with our agent 3 "
+                        "(memory off, motion off, told which keys are held down) plays every game except the four sample games, "
+                        "which go to the scripted solvers from huikang's [GGA Public Solver](https://www.kaggle.com/code/huikang/gga-public-solver), "
+                        "as copied in [GGA Agent 0.429+](https://www.kaggle.com/code/ozertuu/gga-agent-0-429) version 22. Setup and serving "
+                        "come from the host's [Gemma starter](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0).")
+        cells += solver_cells()
+        serve = SUBMIT.replace("Agent = vision_agent.Agent\n", "Agent = vision_agent.Agent\n" + SOLVER_AGENT)
+    else:
+        serve = SUBMIT
+    cells.append(cell("code", serve))
+    out = ROOT / ("kaggle/submit_solvers_notebook.ipynb" if solvers else "kaggle/submit_notebook.ipynb")
     out.write_text(json.dumps({"cells": cells, "metadata": META, "nbformat": 4, "nbformat_minor": 4}, indent=1))
     print("wrote", out)
 
@@ -143,6 +190,8 @@ EXPERIMENTS = {
 def main():
     if sys.argv[1:] == ["submit"]:
         return submit_notebook()
+    if sys.argv[1:] == ["submit-solvers"]:
+        return submit_notebook(solvers=True)
     if len(sys.argv) != 2 or sys.argv[1] not in EXPERIMENTS:
         sys.exit("usage: build_kaggle_cells.py " + "|".join([*EXPERIMENTS, "submit"]))
     switch = sys.argv[1]

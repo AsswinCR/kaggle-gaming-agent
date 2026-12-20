@@ -624,3 +624,39 @@ We had guessed 0.04 to 0.10 (best guess 0.07), so Gemma did a little better than
 ### What this changes
 
 Submissions are free and play every game at full length, so we should use them to test ideas instead of spending GPU hours on our own one-minute tests. The catch is noise: a single submission varies by about ±0.02, so only a change of 0.04 or more is clearly real.
+
+---
+
+## Entry 17 — 20 December 2026 — Working in parallel: two entries queued, two research jobs
+
+We stopped waiting for Kaggle's queue and split the work into four strands.
+
+| Strand | Who | Status |
+|---|---|---|
+| Qwen without sample-game scripts (fair comparison with Gemma's 0.102) | Kaggle | queued, submits automatically once its run passes checks |
+| Gemma + public sample-game scripts ("Path A") | Kaggle | queued, submits automatically |
+| A "start step" that gets games off their menus | helper, on the Mac | running |
+| Why Gemma scores zero in Blarglike | helper, research | done: [docs/research/blarglike_zero.md](research/blarglike_zero.md) |
+
+### Two roads to a higher score
+
+- **Path A: a better public score.** The top public notebooks play the four sample games with hand-written scripts that score nearly 1.0 each. That is worth about +0.2 on the public board and **nothing on the private board**, which only has hidden games and decides the ranking. We added the public scripts by huikang to our Gemma agent (`tools/build_kaggle_cells.py submit-solvers`). Expected: roughly 0.30. It tells us where our agent stands next to others who use the scripts.
+- **Path B: really play unknown games better.** The best public agents score only about 0.10 to 0.15 on hidden games. This is where the real work is.
+
+A safety detail: if a script fails to load, the dispatcher quietly hands that game to our agent, and the score would drop without any error. So the notebook now loads every script at start and prints `solver ok: <game>`. The automatic submit only goes ahead if all four lines appear in the log.
+
+### What the Blarglike research found
+
+- Blarglike is **turn-based**: one key press is one tile step. A step animates for a few frames, and presses during it are ignored. Doing nothing scores exactly 1. That is our "1, 1, 1".
+- The score rises only when you collect a flower or take the stairs, so the model gets no feedback until then.
+- The working public script does not send one move per look. It plans a route and sends **up to 8 moves at once**, each a one-frame press with a one-frame gap.
+- Our agent sends **one move per 1.4 seconds**, about 43 a minute, while the goals are 10 to 25 tiles away.
+- The robot and the stairs shrink to about 15 pixels in the picture Gemma sees.
+
+**The most promising generic fix:** a new `moves` action. The model lists a few keys, such as right, right, up, and our code plays them quickly as separate presses. It should help any game where single taps matter: grids, puzzles, menus. It needs testing so it doesn't make the real-time games worse.
+
+Several points are still guesses (marked [G] in the report), because we have never saved a real Gemma trace of Blarglike. Saving one costs about a minute of GPU.
+
+### Rule for what comes next
+
+**One change per submission.** Submissions are free and play every game for the full 10 minutes, but scores wobble by about ±0.02, so we change one thing at a time and only believe gains above about 0.04.
