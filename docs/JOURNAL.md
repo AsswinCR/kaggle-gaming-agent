@@ -838,3 +838,21 @@ The first attempt left an unused notebook, "GGA Qwen with solvers", with no inpu
 It is the 0.102 Gemma baseline with one change: the model may reply with up to 6 key taps at once. If it scores above about 0.14, the moves action really helps on unseen games. The score should come in about 6–7 hours.
 
 Now 2 entries are scoring (start step and moves), so Kaggle's limit of 2 is reached. "GGA Qwen with solvers v2" is still queued for a GPU, and its auto-submit check will wait for a free place.
+
+---
+
+## Entry 28 — 20 December 2026 — Start step: 0.108 (no real change); Qwen + scripts submitted
+
+| Entry | Public score |
+|---|---|
+| Gemma baseline | 0.102 |
+| **Gemma + start step** | **0.108** |
+| Qwen, no scripts | 0.148 |
+
+**The start step did not really help.** +0.006 is well inside the noise (runs of the same agent differ by about 0.018), and far below the 0.04 we said a real gain needs. On the Mac it got games running 2–7 s sooner, but in a 10-minute game a few seconds hardly matter. Gemma itself was already getting past most menus by reading the screen.
+
+**What it tells us about Qwen's lead:** Qwen's start step is fancier than ours, but ours was enough to show that getting started is not where the points are. So Qwen's 0.046 lead most likely comes from playing better once the game runs: its speed, the coach, several moves per reply, the sharper screen. The moves entry, still scoring, tests one of those.
+
+**Lesson:** a fix can work perfectly (games started sooner) and still not move the score, because it fixed a small part of the problem. Ask "how many points could this possibly win?" before building it.
+
+**Submitted:** "GGA Qwen with solvers v2" (Qwen + the public sample-game scripts, unchanged). Its run was ready at 574 s and loaded the agent. Expected public score about 0.35–0.43, against 0.148 without scripts. That was the last of today's 5 submissions.
