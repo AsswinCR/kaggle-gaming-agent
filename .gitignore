@@ -13,3 +13,4 @@ kaggle.json
 
 # a private copy of a public notebook by other authors; not ours to republish
 kaggle/qwen_timing_notebook.ipynb
+kaggle/qwen_nosolver_notebook.ipynb
