@@ -790,3 +790,28 @@ Still scoring: the start-step entry. If it beats 0.102 by more than 0.04, the st
 **Lesson (a small bug of mine):** in the builder I put the new code after the line that adds the cell, so the change never reached the notebook. A check that printed the cell's switch lines caught it before upload. Always look at what was built, not at what you meant to build.
 
 **What we expect:** a real gain on turn-based and menu-heavy hidden games. No change on fast action games, where the model shouldn't choose moves. The risk is that it wastes steps on bad plans.
+
+---
+
+## Entry 25 — 20 December 2026 — Reading the Qwen code: it already has our fixes
+
+We read the Qwen notebook (our private copy of ozertuu's v22) to find where our start step and moves action would plug in. The answer: **they are already there**, and so is our next idea.
+
+| Our idea | Qwen's version | Where |
+|---|---|---|
+| Start step (try Space/Enter/clicks on menus, no model) | The o1 start step. It plays start candidates while the opening screen still shows, for the first 15 s, and remembers which input got off a menu. Our `start_step.py` was a small copy of this idea. | `o1_agent.py`, and the `Agent` class in the cell after it |
+| Several moves in one reply | The actor writes ONE LINE of commands, up to 12, e.g. `tap ArrowRight 3; tap ArrowUp`, where `tap` takes a count up to 20. Code turns the line into one timed `sequence`. | `parse_program`, `Compiler.sequence` |
+| A readable screen (idea B) | It crops to the game area, enlarges small games up to 3×, sends 1024 px instead of our 768, and draws a faint 0–999 grid to help the model aim. | `QwenAgent._view` |
+| Turn-based advice | A "MODE: live or turns" line from the coach, plus a tip for grid games: read the HUD, plan a route, never repeat a move that changed nothing. | `SYSTEM_PLAN`, `_TB_TIP` |
+
+On top of that, Qwen has a **slow coach** (it writes SCREEN / SCORE / LEARNED / PLAN about every 16 s) and a **fast actor** (about 0.3 s per step).
+
+**What this means:**
+1. Moving our fixes onto Qwen would add nothing, because it has them all.
+2. Our two Gemma tests now answer a different, useful question: **which of Qwen's features explain its 0.046 lead?** If the start step and moves bring Gemma close to 0.148, those features are the reason, not the model. If they don't, the lead comes from speed and the coach.
+3. To beat Qwen on hidden games we need ideas Qwen does not have yet. Leads from earlier research:
+   - better use of the coach's notes
+   - learning from score changes within a game
+   - not restarting when unsure (restart detectors hurt one team)
+
+**Lesson:** read the strong baseline's code before building features. We built two things that a stronger entry already had. Still, building them in a small agent we understand made the Qwen code much quicker to read.
