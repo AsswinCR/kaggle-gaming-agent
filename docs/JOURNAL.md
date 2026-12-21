@@ -907,3 +907,58 @@ Now 2 entries are scoring (start step and moves), so Kaggle's limit of 2 is reac
 4. Next: build on Qwen, testing ideas Qwen does not have yet, one change per submission.
 
 **Leaderboard check (21 December):** with 0.351 we are **rank 1326** on the public board (up from 2257 with 0.102). For scale, #1 is 0.588, #10 is 0.468, and #49 is 0.433. Many teams sit at about 0.43–0.44, probably public notebooks run as-is. At 0.351 we share our place with dozens of teams on the same score, so small gains move us a long way.
+
+---
+
+## Entry 31 — 21 December 2026 — Three research agents, and the final plan
+
+We ran three agents at the same time, all read-only: one ranked the public notebooks, one read the forum, one reviewed the Qwen code.
+
+### What the notebook scout found
+- **No public notebook is a real upgrade.** All top notebooks (0.40–0.43) run the same Qwen3.8-Flash-Next stack with the same inputs. Their "best score" badges are the best of many versions and runs.
+- The most honest one (goodpjw2008, "Many Versions, No Clear Gain") made 63 submissions across 18 versions: **mean 0.360**, best 0.414, SD 0.019, and no version clearly better (p = 0.79).
+- So the crowd at 0.43 is mostly **luck from resubmitting**, because the leaderboard keeps each team's best run. Our 0.351 is right at the honest average.
+
+### What the forum researcher found
+- **The noise is bigger than we thought:** identical code has scored 0.319 and 0.389. Compare the **mean of 3+ runs**, never one run.
+- **What hurt, measured on the leaderboard by one team:**
+  - reflexes that override the model mid-game (0.305 vs 0.36)
+  - a game-over detector + restart (0.22 vs 0.36)
+  - changing several things at once
+- **What helped, with weaker evidence:**
+  - Planto (17th): a supervisor that watches the score, nudges only after 60 s of a flat score, and keeps the best controller. Paired local runs went from 0.139 to 0.171–0.191.
+  - Don't let the coach's thinking budget fall below about 1200–2400 tokens: generated code gets cut off (0.374).
+- **The harness matters more than the model:** the same 125B model scored 0.098 in one person's simple agent and about 0.39 in the public stack. That matches our Gemma results.
+- **Rules:**
+  - Every submission plays all 32 games (confirmed by a host).
+  - A straight copy of a public notebook **cannot win a prize** (Rule C.14a), so our own changes matter.
+  - The team-merger deadline is 22 February.
+  - The top 5 teams have shared nothing.
+
+### What the code reviewer found (Qwen v22)
+- **The agent never measures the score.** The coach writes a free-text `SCORE:` line, but nothing turns it into a number, compares it over time, or links it to the tactic that caused it.
+- Actions are judged by how much the screen changed, which a death animation also does.
+- No memory between lives. The fast actor never sees the score.
+- It ignores `obs.program_left_s`.
+
+### The final plan
+
+**Rule 1, how we test:** one change at a time, measured as the **mean of at least 2–3 runs**, compared against a baseline that is also re-run. With 5 submissions a day and at most 2 scoring at once, that means about 4 test runs a day. Before spending submissions, screen ideas cheaply on Kaggle's GPU with paired short runs on the sample games, scripts off.
+
+**Rule 2, what we change:** only ideas aimed at unseen games, and never an override that takes control from the model. No restart detectors, no reflexes.
+
+**Phase A (now):** build a **score tracker** into the Qwen agent.
+1. Read the coach's SCORE as a number and keep its history.
+2. Tell the coach "score now X, 10 s ago Y, best Z", and which of its past plans raised the score.
+3. Give the actor the same line plus the tactic that worked best.
+
+It only adds information; it never takes control. This is the gap the code review found, and it is closest to what helped Planto.
+
+**Phase B:** cheap settings, one at a time:
+- the coach every 10 s instead of 15 s
+- coach advice treated as stale after 30 s instead of 75 s
+- **not** a smaller thinking budget, which the forum says hurts
+
+**Phase C:** a life log, so the coach remembers "life 1 reached X, died because…". No restarting.
+
+**Final pick:** the 2 entries with the best **mean** on the public board, with scripts on (they don't hurt the private board). We will not chase single lucky runs.
