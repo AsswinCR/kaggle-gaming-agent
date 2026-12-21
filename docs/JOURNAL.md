@@ -962,3 +962,34 @@ It only adds information; it never takes control. This is the gap the code revie
 **Phase C:** a life log, so the coach remembers "life 1 reached X, died because…". No restarting.
 
 **Final pick:** the 2 entries with the best **mean** on the public board, with scripts on (they don't hurt the private board). We will not chase single lucky runs.
+
+---
+
+## Entry 32 — 21 December 2026 — Phase A built: the score tracker
+
+**The gap:** the Qwen agent's coach writes `SCORE: …` every ~15 s, but the code only echoes the text back. Nothing tells the coach or the fast player whether the score is rising, or which plan raised it. The agent judges its actions by how much the screen changes, and a death animation changes it too.
+
+**What we built:**
+- `agents/score_tracker.py` (our code). It reads the SCORE line as a number: `$3,920` → 3920, `Level 3, Score: 450` → 450, `1.2k coins` → 1200, `?` → nothing. It keeps the history and closes each plan's "account" when the next reading arrives.
+- **The coach now sees:**
+  ```
+  Score: now 120 (read 18 s ago), +0 since your reading before that, best this game 120.
+  Your recent PLANs ... with how the score changed while each one ran:
+    [+120] press Space to start, then jump over gaps
+    [+0] collect coins on the top row
+  ```
+- **The player now sees** the same trend plus "the tactic that raised it most (+120): …".
+- At the end of each game, the log prints e.g. `4 readings, last 120, best 120, 1/3 plans raised it`, so we can see whether the coach reads scores at all.
+- `tools/patch_qwen_score.py` adds the tracker to our private Qwen notebook (6 small insertions, each checked to match exactly once) and writes `kaggle/qwen_score_notebook.ipynb`. The Qwen notebook is other people's code and stays out of git. Our change is the script.
+- Switch: `GGA_SCORE=0` gives the unchanged agent.
+
+**Safety, following the forum's lessons:** it only **adds lines to prompts**. It never presses a key, restarts, or overrides the model.
+
+**Checked on the Mac:**
+- 12 realistic SCORE lines all parse correctly.
+- The prompt lines look right.
+- With no score yet, nothing is added.
+- Every cell of the patched notebook parses.
+- The full agent cannot run on the Mac (it needs the GPU and SGLang), so its first real run is on Kaggle.
+
+**How we'll judge it (Rule 1):** it's one change against Qwen + scripts. The baseline is 0.351 from one run, and the public mean of this stack is about 0.36. Runs vary by ±0.035, so the tracker needs **2–3 submissions** and its mean must beat the baseline mean by about 0.04 to count.
