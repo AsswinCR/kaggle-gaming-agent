@@ -993,3 +993,19 @@ It only adds information; it never takes control. This is the gap the code revie
 - The full agent cannot run on the Mac (it needs the GPU and SGLang), so its first real run is on Kaggle.
 
 **How we'll judge it (Rule 1):** it's one change against Qwen + scripts. The baseline is 0.351 from one run, and the public mean of this stack is about 0.36. Runs vary by ±0.035, so the tracker needs **2–3 submissions** and its mean must beat the baseline mean by about 0.04 to count.
+
+---
+
+## Entry 33 — 21 December 2026 — Phase B built: the coach every 10 s
+
+**Why now:** Kaggle lets 2 GPU runs wait in the queue at once. The score tracker needs only one, because both of its submissions use the same output file, so the second slot was free.
+
+**The change (one only):** the background coach plans every **10 s instead of 15 s** (`PLAN_EVERY_S`). It's built on plain Qwen + scripts, **not** on the tracker, so each change is compared against the same baseline. Script: `tools/patch_qwen_cadence.py`. The notebook copy is gitignored.
+
+**What we left alone, and why:** we planned to also cut `COACH_STALE_S` (how old a coach reply can be before it's thrown away) from 75 s to 30 s. But if a coach reply takes longer than 30 s, it would be thrown away completely, and we don't know how long replies take yet. The tracker run's log prints the coach's timing, so we decide after reading it. This also keeps Phase B to one change.
+
+**Kaggle notes:**
+- The first import into the copy dropped 4 inputs (competition, dataset, 2 models) instead of the usual 1. Importing again brought them back, and then we re-added the cache builder. All 5 were checked before saving.
+- After a reload, the editor's contents list showed only 11 of 16 sections. Scrolling down loaded the rest (16 of 16). It was lazy loading, not a cut-off file.
+
+**Status:** "GGA Qwen coach 10s" v1 and "GGA Qwen score tracker" v1 are both queued for the GPU. The coach-10s entry **won't be submitted yet**: the tracker's 2 runs will fill both scoring slots for about 7 hours, and this one goes in after they finish.
