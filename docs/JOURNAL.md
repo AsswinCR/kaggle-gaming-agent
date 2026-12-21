@@ -1009,3 +1009,14 @@ It only adds information; it never takes control. This is the gap the code revie
 - After a reload, the editor's contents list showed only 11 of 16 sections. Scrolling down loaded the rest (16 of 16). It was lazy loading, not a cut-off file.
 
 **Status:** "GGA Qwen coach 10s" v1 and "GGA Qwen score tracker" v1 are both queued for the GPU. The coach-10s entry **won't be submitted yet**: the tracker's 2 runs will fill both scoring slots for about 7 hours, and this one goes in after they finish.
+
+---
+
+## Entry 34 — 22 December 2026 — Score tracker submitted twice
+
+- After about 4 h in the GPU queue, "GGA Qwen score tracker" v1 ran in 552 s with no errors.
+- The log showed `score tracker on: True`, `serving at 534s, model=ready` and `Loaded agent: Agent`, with no Traceback. The model needed 534 s of the 15-minute startup limit.
+- **Submitted twice** from the same output file: "run 1 of 2" and "run 2 of 2". Kaggle replays all 32 games fresh for each, so they are two independent measurements. Both show "Notebook Running".
+- **How we'll judge it:** the average of the two scores vs our 0.351 baseline (one run; the public average for this stack is about 0.36). It needs about **+0.04** to count as real. Scores arrive in about 6–7 hours.
+- Kaggle quirk: the Submit dialog on the notebook's Output page closed by itself a few seconds after opening, twice. The fix was to open it, type the description and check it in one quick sequence, then click Submit. Both entries were confirmed on My Submissions.
+- Next: when these 2 finish, the scoring slots free up for "GGA Qwen coach 10s" (Phase B), which is still in the GPU queue.
