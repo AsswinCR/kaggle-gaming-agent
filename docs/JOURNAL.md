@@ -905,3 +905,5 @@ Now 2 entries are scoring (start step and moves), so Kaggle's limit of 2 is reac
 2. Our start step and moves don't help Gemma. Qwen's lead comes from the whole package, not from those two features.
 3. The sample-game scripts add about 0.2 on the public board and nothing on the private one.
 4. Next: build on Qwen, testing ideas Qwen does not have yet, one change per submission.
+
+**Leaderboard check (21 December):** with 0.351 we are **rank 1326** on the public board (up from 2257 with 0.102). For scale, #1 is 0.588, #10 is 0.468, and #49 is 0.433. Many teams sit at about 0.43–0.44, probably public notebooks run as-is. At 0.351 we share our place with dozens of teams on the same score, so small gains move us a long way.
