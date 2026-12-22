@@ -1020,3 +1020,16 @@ It only adds information; it never takes control. This is the gap the code revie
 - **How we'll judge it:** the average of the two scores vs our 0.351 baseline (one run; the public average for this stack is about 0.36). It needs about **+0.04** to count as real. Scores arrive in about 6–7 hours.
 - Kaggle quirk: the Submit dialog on the notebook's Output page closed by itself a few seconds after opening, twice. The fix was to open it, type the description and check it in one quick sequence, then click Submit. Both entries were confirmed on My Submissions.
 - Next: when these 2 finish, the scoring slots free up for "GGA Qwen coach 10s" (Phase B), which is still in the GPU queue.
+
+---
+
+## Entry 35 — 23 December 2026 — Score tracker: no measurable gain
+
+| Entry | Run 1 | Run 2 | Mean |
+|---|---|---|---|
+| Qwen + scripts (baseline) | 0.351 | — | 0.351 |
+| Qwen + scripts + **score tracker** | 0.338 | 0.365 | **0.352** |
+
+- The difference is **+0.001**, far below the +0.04 we said a real gain needs. The two tracker runs alone differ by 0.027, which shows how big the noise is.
+- **Verdict:** the score tracker doesn't help in a way we can measure, and it doesn't hurt either. Giving the model more information through prompts is not enough on its own. That matches the forum: the harness matters more than the prompt text.
+- The coach-10s run (Phase B) finished on Kaggle with no errors. On that machine the model took 812 s to load instead of 534 s; load time varies between machines (the forum saw 554–937 s). It is ready to submit now that both scoring slots are free.
