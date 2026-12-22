@@ -1033,3 +1033,28 @@ It only adds information; it never takes control. This is the gap the code revie
 - The difference is **+0.001**, far below the +0.04 we said a real gain needs. The two tracker runs alone differ by 0.027, which shows how big the noise is.
 - **Verdict:** the score tracker doesn't help in a way we can measure, and it doesn't hurt either. Giving the model more information through prompts is not enough on its own. That matches the forum: the harness matters more than the prompt text.
 - The coach-10s run (Phase B) finished on Kaggle with no errors. On that machine the model took 812 s to load instead of 534 s; load time varies between machines (the forum saw 554–937 s). It is ready to submit now that both scoring slots are free.
+
+---
+
+## Entry 36 — 23 December 2026 — Second swarm: Phase C built, and the hard truth about small changes
+
+Two agents ran in parallel: a builder and a researcher.
+
+**Builder, Phase C "life log" (built and pushed, not run):**
+- `agents/life_log.py` and `tools/patch_qwen_lifelog.py`.
+- Each time the screen changes completely (death / new level), it keeps one line with the coach's score and what it had learned. Up to 6 per game, shown to the coach.
+- It only adds prompt text. I checked it myself: all 21 cells parse, and the save step sits inside the existing "screen changed completely" branch.
+
+**Researcher (other authors' claims unless marked verified):**
+- **Verified:** ozertuu's v23 is the same code as our v22 (Kaggle shows "+0 −0"). His newest agent lives in his "SGLang Cache Builder" notebook (v52, best 0.414, a single run): longer coach memory and 8 small fixes switched on.
+- goodpjw2008, now 68 submissions: **mean 0.362, SD 0.019, no version clearly better.**
+  - He already tested a faster coach: every 8 s gave 0.369 and 0.359; every 5 s gave 0.360. So **our coach-10s test will most likely show nothing.**
+  - A score nudge gave 0.363, about the same as our tracker.
+- His most promising idea is "**looks**": the coach boxes objects once, the code learns what they look like, and controllers find them by appearance instead of colour.
+  - It found the player in 147 of 158 test frames, vs 56 by colour.
+  - On the leaderboard it scored 0.385 and 0.379 (2 runs), vs 0.366 for his base.
+  - The gain disappeared on his local test games once he added more baseline runs.
+- Planto's "supervisor" is a stall report sent to the coach, not an automatic rollback. A rebuild without it averaged 0.347.
+- **Bottom line:** no verified single change gives +0.04. Realistic gains from tweaks are +0.00 to +0.02, which take many runs to tell apart from noise.
+
+**What this teaches us:** the public Qwen stack sits on a plateau around 0.36. Prompt text, timing and bookkeeping changes (our tracker, a faster coach, a score nudge) all land inside the noise. A real step up probably needs a different *capability*, for example better object finding ("looks"). The top 5 teams (0.48–0.59) have shared nothing.
