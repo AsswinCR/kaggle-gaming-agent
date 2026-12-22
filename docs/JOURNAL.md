@@ -1058,3 +1058,17 @@ Two agents ran in parallel: a builder and a researcher.
 - **Bottom line:** no verified single change gives +0.04. Realistic gains from tweaks are +0.00 to +0.02, which take many runs to tell apart from noise.
 
 **What this teaches us:** the public Qwen stack sits on a plateau around 0.36. Prompt text, timing and bookkeeping changes (our tracker, a faster coach, a score nudge) all land inside the noise. A real step up probably needs a different *capability*, for example better object finding ("looks"). The top 5 teams (0.48–0.59) have shared nothing.
+
+---
+
+## Entry 37 — 23 December 2026 — Testing "looks" (goodpjw v27)
+
+- **What:** an unchanged copy of goodpjw2008's notebook, **version 27**. That's his "B2" base (ozertuu v21 plus 6 small fixes) with **B19 "looks"** added.
+  - The coach boxes objects once ("OBJECTS: player x1 y1 x2 y2; enemy …").
+  - The code learns what each object looks like (its colours and pattern, also mirrored and turned).
+  - The coach's controllers find them again with `s.see('player')` and `s.all('enemy')`.
+  - In his test it found the player in 147 of 158 frames, vs 56 by colour.
+- **Why this and not more prompt tweaks:** our tracker and other people's faster-coach and score-nudge tests all came out flat. Looks is a new *ability*: the controllers can actually see.
+- **How:** we opened version 27 and used "Copy & Edit This Version". That keeps all 5 inputs, so there was no import and no lost cache input. The notebook is "GGA looks test (goodpjw v27)", RTX Pro 6000. Its first cell said "New in this version… by their looks", which confirms the code is version 27. This time it started running with no queue.
+- **Note:** this is a straight copy of someone else's public notebook, so it can't win a prize (Rule C.14a). Here it is a measurement: if looks helps, we build on it with our own changes.
+- **Plan:** submit it twice (run 1 and run 2) once the run finishes. Compare the mean with our 0.351 baseline and 0.352 tracker. It needs about +0.04 to count.
