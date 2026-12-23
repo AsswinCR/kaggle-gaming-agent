@@ -1072,3 +1072,12 @@ Two agents ran in parallel: a builder and a researcher.
 - **How:** we opened version 27 and used "Copy & Edit This Version". That keeps all 5 inputs, so there was no import and no lost cache input. The notebook is "GGA looks test (goodpjw v27)", RTX Pro 6000. Its first cell said "New in this version… by their looks", which confirms the code is version 27. This time it started running with no queue.
 - **Note:** this is a straight copy of someone else's public notebook, so it can't win a prize (Rule C.14a). Here it is a measurement: if looks helps, we build on it with our own changes.
 - **Plan:** submit it twice (run 1 and run 2) once the run finishes. Compare the mean with our 0.351 baseline and 0.352 tracker. It needs about +0.04 to count.
+
+---
+
+## Entry 38 — 23 December 2026 — Looks: run 1 scored 0.374, run 2 submitted
+
+- The daily limit split the two runs. Run 1 went in at about 00:20 on 23 Dec, when Kaggle showed only 1 submission left. Run 2 went in after the reset.
+- **Run 1: 0.374.** That's above anything we had: baseline 0.351, tracker mean 0.352, best single run 0.365. But one run proves nothing, since the same code has ranged 0.338–0.388 for this author. Run 2 is "Notebook Running".
+- **How we'll judge it:** mean of run 1 and run 2 vs 0.351 / 0.352. It needs about +0.04, so a mean of about 0.39 or more. The author's own two looks runs were 0.385 and 0.379.
+- Kaggle quirk: the browser stalled while clicking Submit for run 2, so it wasn't clear whether it went through. My Submissions showed exactly one run-2 entry, so we didn't submit again. **Always check before retrying a submit.**
