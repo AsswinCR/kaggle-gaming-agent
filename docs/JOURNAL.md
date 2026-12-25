@@ -1161,3 +1161,13 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 **Checks:** all 21 code cells of the new notebook parse. The full agent can't run on the Mac (it needs the GPU and model server), so its first real run is on Kaggle.
 
 **How to judge it:** the expected gain is small (about +0.01), and 2 leaderboard runs can't prove that. We'll accept it if its mean isn't worse than looks (0.373) and nothing breaks. The scored runs' logs are hidden from us, so the new `replan` counter can't be read there.
+
+---
+
+## Entry 42 — 25 December 2026 — "looks + ours1" on Kaggle, run 1 submitted
+
+- Built from a copy of our looks notebook, with `kaggle/looks_ours1_notebook.ipynb` imported. The first import dropped **all 5** inputs. Importing a second time brought all 5 back, this time including the cache builder, because this notebook's file lists it.
+- Log: `ours1: replan True | objects-name fix True` and `Loaded agent: Agent`, no errors. Kaggle shows +33 / −4 lines against the looks base, which is exactly our patch.
+- **Run 1 submitted** on 25 Dec, ~12:35.
+- **Daily limit:** Kaggle again showed only **1 submission left today**, as on 23 Dec. In practice we're getting **1 submission per day** now, not 5. We don't know why: the rules may have changed, or it may be how Kaggle counts. Run 2 is scheduled for just after the reset (~05:47 on 26 Dec).
+- **Lesson for planning:** with 1 submission a day, each 2-run test takes 2 days. Pick tests carefully, and put more effort into offline checks.
