@@ -1137,3 +1137,27 @@ We downloaded our copy of goodpjw v27 (`kaggle/looks_v27_notebook.ipynb`, gitign
 ### What we take from it
 - With per-run noise of ±0.02, the leaderboard can't confirm gains of +0.01. We need changes that are **clearly right by logic**, small, and safe, and we accept that we can't prove each one.
 - Candidate first change of our own: **re-plan as soon as a scene change makes the in-flight coach reply stale.** It's a few lines, takes no control from the model, and helps the first seconds of every new game and level. Optionally bundled with the OBJECTS-name parser fix.
+
+---
+
+## Entry 41 — 25 December 2026 — Our first fixes on the looks base ("ours1")
+
+Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb` and writes `kaggle/looks_ours1_notebook.ipynb`; both notebooks are gitignored. There are 7 small insertions marked `ADDED BY US`, each checked to match exactly once. Two switches turn our changes off for comparison.
+
+**1. Fast re-plan after a scene change (`GGA_REPLAN`, on).**
+- When the screen changes completely, we remember it. The coach is asked again as soon as the usual 6 s minimum gap allows and no request is in flight.
+- Before, if the change came less than 6 s after a request, nothing happened until the 15 s cycle.
+- No new kind of action and no higher rate than before.
+- A counter `replan` is added to the agent's stats line.
+- **Simulation**, using the real condition taken from the patched code: Play pressed 1 s after a coach request. The next request now comes **5 s** after Play instead of **14 s**. When Play comes 6 s or more after the last request, both versions already asked straight away.
+
+**2. OBJECTS name fix (`GGA_OBJFIX`, on).**
+- Names may now end in digits, and an index before the box is understood.
+- Tested on 11 forms. All 8 that already worked give **identical** results. These are fixed:
+  - `enemy1 …; enemy2 …`: before, one wrong "enemy" box; now `enemy1` and `enemy2` at the right places
+  - `enemy 1 …; enemy 2 …`: now `enemy_1` and `enemy_2`
+  - `blue-ghost: …`: before read as "ghost"
+
+**Checks:** all 21 code cells of the new notebook parse. The full agent can't run on the Mac (it needs the GPU and model server), so its first real run is on Kaggle.
+
+**How to judge it:** the expected gain is small (about +0.01), and 2 leaderboard runs can't prove that. We'll accept it if its mean isn't worse than looks (0.373) and nothing breaks. The scored runs' logs are hidden from us, so the new `replan` counter can't be read there.
