@@ -22,3 +22,5 @@ kaggle/qwen_cadence_notebook.ipynb
 kaggle/qwen_lifelog_notebook.ipynb
 kaggle/looks_v27_notebook.ipynb
 kaggle/looks_ours1_notebook.ipynb
+tools/looks_test/looks_only.py
+tools/looks_test/rec*/

@@ -1171,3 +1171,46 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - **Run 1 submitted** on 25 Dec, ~12:35.
 - **Daily limit:** Kaggle again showed only **1 submission left today**, as on 23 Dec. In practice we're getting **1 submission per day** now, not 5. We don't know why: the rules may have changed, or it may be how Kaggle counts. Run 2 is scheduled for just after the reset (~05:47 on 26 Dec).
 - **Lesson for planning:** with 1 submission a day, each 2-run test takes 2 days. Pick tests carefully, and put more effort into offline checks.
+
+---
+
+## Entry 43 — 25 December 2026 — First Mac test of the looks tracker (free, no Kaggle)
+
+**Why:** we only get 1 submission a day now, so ideas should be checked on the Mac before we spend a submission on them.
+
+**What we built** (`tools/looks_test/`):
+- `record_offline.py` plays **Off Line** in a headless browser with random arrow keys. Every 0.2 s (the controllers' 5 Hz) it **pauses the game**, saves a picture, and reads the player's **true box from the game's own JavaScript** (`player.x`, `player.y`, …). This gives exact labels for free.
+- `eval_looks.py` gives the tracker a coach box at the start, then checks every frame: did it find the player, and how far off was it? (The player is about 62 units wide on the 0–999 grid; "on target" means within half of that.) It runs three cases: exact box once; a rough box once (off by up to ±20 and 0.8–1.4× size, like a real coach); and a rough box every 15 s.
+- The v27 looks code (goodpjw's) is extracted next to the scripts but kept **out of git**.
+
+**Result with the unchanged v27 tracker** (2 recordings, 150 frames each):
+
+| Case | Recording 1 | Recording 2 |
+|---|---|---|
+| Exact box, once: on target | 27% | 21% |
+| Rough box, once: on target | 18% | 14% |
+| Rough box every 15 s: on target | 36% | 46% |
+
+**Why so low.** We found two causes:
+1. **Colour change.** When Off Line's player takes damage it **flashes purple** instead of blue. The tracker scores colour first and drops anything below the bar before it ever checks the shape. The shape still matched well (0.86 out of 1), but it was never consulted. So the player was lost on almost every frame where it was hurt.
+2. **Rough boxes are refused.** If the coach's box is off by about a quarter of the object, part of the object falls in the ring the tracker uses as "background". The object then doesn't "stand out", and the box is refused as `empty` (2 of 5 tries).
+
+**Prototype fix** (`looks_fix.py`, only on the Mac so far):
+- If the colour search loses an object seen in the last 1.5 s, **search for its shape** in a wide window around where it was last seen.
+- If the shape search finds it, **learn its new colours as an extra look** (up to 4 per object). The next flash is then found by colour straight away.
+- If a box is refused as `empty`, **try once more with the box 1.5× bigger**.
+
+| Case (on target) | Rec 1 old → new | Rec 2 old → new |
+|---|---|---|
+| Exact box, once | 27% → **96%** | 21% → **72%** |
+| Rough box, once | 18% → **91%** | 14% → **88%** |
+| Rough box every 15 s | 36% → **91%** | 46% → **88%** |
+
+"Wrong thing" (locked onto something else) went from 0–7% to 3–4%. Recording 2 was made **after** the fix was written, so it is a fair check.
+
+**Limits, honestly:**
+- This is **one game**. Off Line has its own public solver on Kaggle, so its score won't change. The fix matters only for unseen games whose objects flash, tint or animate, and we can't see those.
+- A tracker that follows objects better doesn't automatically mean higher scores. The controllers that use it have to do something useful with it.
+- **Next:** test a second game (Asteroid) before turning this into a Kaggle patch.
+
+**Lesson:** a cheap test with true labels found a real weakness in 10 minutes. Reading the code (Entry 40) only guessed at it ("no relearning when an object changes look").
