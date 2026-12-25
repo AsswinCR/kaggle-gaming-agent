@@ -1261,3 +1261,9 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - All 21 code cells parse; 9 "ADDED BY US" markers.
 
 **Honest expectations:** the tracker is only used by coach-written controllers, and only on games where it matters. On the leaderboard this may be anywhere from +0 to a few hundredths, and with 1 submission a day we'll need 2 runs to judge it. It goes in after ours1's two runs, so the earliest is 27 Dec.
+
+**On Kaggle (25 Dec, ~14:40):**
+- Made "GGA looks + ours2" with Copy & edit of ours1, then imported the file. All 5 inputs survived the first import this time.
+- The import reset the accelerator to "None", so we set it back to **RTX Pro 6000** (same as ours1). Check this after every import.
+- The test save ran in 160 s. The log shows `ours1: replan True | objects-name fix True`, `ours2: looks fix True` and `Loaded agent: Agent`, with no errors. Same container as ours1. Kaggle shows +87 / −3 lines against ours1, which is our new tracker class plus the title cell.
+- Ready to submit; earliest is 27 Dec, after ours1 run 2.
