@@ -1081,3 +1081,21 @@ Two agents ran in parallel: a builder and a researcher.
 - **Run 1: 0.374.** That's above anything we had: baseline 0.351, tracker mean 0.352, best single run 0.365. But one run proves nothing, since the same code has ranged 0.338–0.388 for this author. Run 2 is "Notebook Running".
 - **How we'll judge it:** mean of run 1 and run 2 vs 0.351 / 0.352. It needs about +0.04, so a mean of about 0.39 or more. The author's own two looks runs were 0.385 and 0.379.
 - Kaggle quirk: the browser stalled while clicking Submit for run 2, so it wasn't clear whether it went through. My Submissions showed exactly one run-2 entry, so we didn't submit again. **Always check before retrying a submit.**
+
+---
+
+## Entry 39 — 25 December 2026 — Looks result: 0.373 mean, our best
+
+| Entry | Runs | Mean |
+|---|---|---|
+| Qwen + scripts (ozertuu v22) | 0.351 | 0.351 |
+| + score tracker | 0.338, 0.365 | 0.352 |
+| **looks (goodpjw v27)** | **0.374, 0.372** | **0.373** |
+
+- Looks is **+0.021** above our baseline. Both of its runs beat every run we've had before, and they sit close together (0.002 apart).
+- **Is it real?** Not proven by our own +0.04 rule. With runs varying by about ±0.02, two runs against three can't prove a gain of 0.02. But all the evidence points the same way:
+  - the author's own two looks runs: 0.385 and 0.379
+  - his base without looks ("B2"): 0.366 over 25 runs
+  - Our honest read: looks is probably a **small real gain, about +0.01 to +0.02**. Part of our +0.021 comes from his B2 fixes, not from looks itself.
+- Public best is now 0.374.
+- **Decision:** make goodpjw v27 (B2 + looks) our new base. It has the best measured mean, and it adds a real ability: controllers can find objects by how they look. Since a plain copy can't win a prize, our own changes go on top of it from now on.
