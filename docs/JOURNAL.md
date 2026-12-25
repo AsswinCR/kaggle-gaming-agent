@@ -1242,3 +1242,22 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - "Look-alike steals the lock" is a real open problem. The simple switch rule fails. Ideas for later: count colours that appear in *new* objects as "not the player's", or trust a candidate more when it moves the way the keys pressed say it should.
 
 **Lesson:** a fix that helps one game can do nothing on another, and a second "obvious" fix made things worse. Without a test with true labels we would have shipped it.
+
+---
+
+## Entry 45 — 25 December 2026 — "ours2" built: ours1 + sturdier looks tracker
+
+- `tools/patch_looks_ours2.py` applies the whole ours1 patch, then adds **fix 1 from the Mac test** (Entries 43–44) as a class `LooksFix(Looks)`, behind the switch `GGA_LOOKFIX` (default on). It writes `kaggle/looks_ours2_notebook.ipynb` (gitignored: it holds others' code).
+- What it does:
+  - an object lost within the last 1.5 s is searched for **by shape** around its last spot;
+  - when found that way, its new colours become an **extra look** (up to 4);
+  - a coach box refused as `empty` is tried again **1.5× bigger**.
+- Only the single-object path (`s.see`) changes. `s.all` is untouched.
+
+**Checks on the actual notebook code.** We cut the tracker section out of the patched agent cell and ran the Mac test on it directly:
+- On target, Off Line: 96% / 72% (exact box), 90–91% (rough box). Asteroid: unchanged, at 49–71%. These are the same numbers as the prototype.
+- `GGA_LOOKFIX=0` gives exactly the v27 numbers (27% / 18% / 36%), so the switch really restores the original.
+- Speed: median **10 ms** per check (v27: 6 ms), worst 30 ms. Controllers check every 200 ms, so this is fine.
+- All 21 code cells parse; 9 "ADDED BY US" markers.
+
+**Honest expectations:** the tracker is only used by coach-written controllers, and only on games where it matters. On the leaderboard this may be anywhere from +0 to a few hundredths, and with 1 submission a day we'll need 2 runs to judge it. It goes in after ours1's two runs, so the earliest is 27 Dec.
