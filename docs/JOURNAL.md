@@ -1214,3 +1214,31 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - **Next:** test a second game (Asteroid) before turning this into a Kaggle patch.
 
 **Lesson:** a cheap test with true labels found a real weakness in 10 minutes. Reading the code (Entry 40) only guessed at it ("no relearning when an object changes look").
+
+---
+
+## Entry 44 — 25 December 2026 — Mac test, game 2: Asteroid Capitalist
+
+**Labels.** Asteroid is a Phaser game. The bundle already keeps the whole game in a variable that our score reader exposes, so the recorder reads the **player ship's sprite bounds** through the camera. Two lessons on the way:
+- The menu starts on a click on its text (at about 2/3 height), not in the centre.
+- **Pausing the game and then taking a screenshot gave wrong labels**: the picture was a frame or so older than the position. The fix is to copy the canvas **inside the game's own `postrender` event** and read the position in the same moment. After that, the labels sat exactly on the ship, checked by eye on 8 zoomed frames. (Always check labels by eye before trusting a test.)
+
+**Result** (on target = within half the ship's size; 2 recordings):
+
+| Case (on target) | Game 1: v27 → our fix | Game 2: v27 → our fix |
+|---|---|---|
+| Exact box, once | 56% → 56% | 49% → 49% |
+| Rough box, once | 62% → 62% | 52% → 52% |
+| Rough box every 15 s | 65% → 65% | 71% → 71% |
+
+- **Our Off Line fix changes nothing here.** It neither helps nor hurts. It only acts when the object is lost, and on Asteroid the object is never lost.
+- **Asteroid has a different weakness: the wrong thing.** The tracker almost always finds *something*, but 27–49% of the time it's not the ship. The ship's body is grey and white, like the **grey asteroids**. When the ship blinks after a hit, the tracker jumps to an asteroid and stays there, because it prefers to stay near its last spot. Once it's there, the asteroid scores **0.8** while the tilted real ship scores only about **0.7**. The tracker stores the shape only at 90° turns, and the ship rotates freely.
+- The coach re-boxing every 15 s helps (game 2: 49% → 71%).
+
+**A second fix we tried and dropped:** store the shape every 30° and switch to any candidate that scores 0.08 higher. Asteroid got much **worse** (on target 56% → 29%), because it switched onto other look-alikes. Off Line was unchanged or slightly worse. Removed.
+
+**Where this leaves us:**
+- Fix 1 (shape fallback + extra looks + bigger retry): big gain on Off Line, no change on Asteroid, and no harm seen on either. It's worth making into a Kaggle patch ("ours2").
+- "Look-alike steals the lock" is a real open problem. The simple switch rule fails. Ideas for later: count colours that appear in *new* objects as "not the player's", or trust a candidate more when it moves the way the keys pressed say it should.
+
+**Lesson:** a fix that helps one game can do nothing on another, and a second "obvious" fix made things worse. Without a test with true labels we would have shipped it.

@@ -22,10 +22,12 @@ def noisy(box, rnd):
 
 
 def run(every, rnd):
-    lk = L.Looks(); found = good = wrong = n = 0; errs = []; said = []
+    lk = L.Looks(); found = good = wrong = n = 0; errs = []; said = []; due = True
     for i, (v, t) in enumerate(zip(views, T)):
         lk.update(v, i * STEP)
-        if (i == 0) or (every and i % every == 0):
+        due = due or bool(every and i % every == 0)
+        if due and t['playing']:                    # the coach boxes the player only when it can be seen
+            due = False
             b = t['box'] if rnd is None else noisy(t['box'], rnd)
             b = [min(999, max(0, c)) for c in b]
             said.append(lk.learn('player', lk.snapshot(), L.look_names('player %d %d %d %d' % tuple(b))['player']))
@@ -38,7 +40,8 @@ def run(every, rnd):
         found += 1
         cx, cy = (t['box'][0] + t['box'][2]) / 2, (t['box'][1] + t['box'][3]) / 2
         e = ((g[0][0] - cx) ** 2 + (g[0][1] - cy) ** 2) ** 0.5; errs.append(e)
-        good += e < 31; wrong += e > 62
+        size = max(t['box'][2] - t['box'][0], t['box'][3] - t['box'][1])
+        good += e < size / 2; wrong += e > size
     return dict(n=n, found=found / n, right=good / n, wrong=wrong / n, med_err=float(np.median(errs)) if errs else None, said=said)
 
 
@@ -48,7 +51,7 @@ def show(name, rs):
           f"  median-miss {np.median([r['med_err'] for r in rs if r['med_err'] is not None]):5.1f}   coach-box results {rs[0]['said'][:4]}")
 
 
-print('recording', rec.name, '| frames', len(T), '| playing', sum(t['playing'] for t in T), '| player size ~62 of 1000')
+print('recording', rec.name, '| frames', len(T), '| playing', sum(t['playing'] for t in T), '| player size', T[0]['box'][2] - T[0]['box'][0], 'of 1000; on target = within half its size')
 show('exact box, once', [run(0, None)])
 show('rough box, once (x5)', [run(0, random.Random(s)) for s in range(5)])
 show('rough box, every 15s (x5)', [run(75, random.Random(s)) for s in range(5)])
