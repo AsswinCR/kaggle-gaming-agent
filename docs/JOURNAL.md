@@ -1099,3 +1099,41 @@ Two agents ran in parallel: a builder and a researcher.
   - Our honest read: looks is probably a **small real gain, about +0.01 to +0.02**. Part of our +0.021 comes from his B2 fixes, not from looks itself.
 - Public best is now 0.374.
 - **Decision:** make goodpjw v27 (B2 + looks) our new base. It has the best measured mean, and it adds a real ability: controllers can find objects by how they look. Since a plain copy can't win a prize, our own changes go on top of it from now on.
+
+---
+
+## Entry 40 — 25 December 2026 — Third swarm: studying the looks code
+
+We downloaded our copy of goodpjw v27 (`kaggle/looks_v27_notebook.ipynb`, gitignored, someone else's code). Three agents read it in parallel.
+
+### How looks works (agent 1)
+- The coach adds a line like `OBJECTS: player 590 640 650 700; enemy …`.
+- The code learns each object's colours and pixel pattern (plus mirrored and rotated copies), then finds it again with a colour scan followed by a pattern check, preferring spots near where it was last seen.
+- **Only coach-written controllers use it.** The fast actor never gets told where things are.
+- **Bug, confirmed by running the parser myself:** `enemy1 300 180 340 230` is read as "enemy" at the wrong place (90,320, size 179×40). The digit in the name gets taken as the first coordinate. `enemy_2 …` and `coin2: …` work.
+- Smaller issues:
+  - re-boxing an object doesn't refresh its age, so the player can be dropped first;
+  - an object that changes how it looks isn't relearned while the tracker still "sees" it;
+  - old looks survive into a new level.
+
+### What actually differs from our old base (agent 2)
+- Coach timing, thinking budget, memory and solvers are **the same**. The differences are 6 small fixes plus looks:
+  - fewer wasted start-up probes per menu
+  - an earlier frame shown when stuck
+  - 3 lessons kept after a game over
+  - restarting a controller after a flash
+  - reading bold field names
+  - controllers allowed to stay quiet for 15 s
+- The author scored none of them on its own. Our +0.02 is **probably mostly luck**, with maybe +0.01 real. The likeliest source is the start-up probe limit.
+- **Weak spot, confirmed in the code:** when the screen changes completely (pressing Play on a title screen), the actions in the coach reply already on its way are thrown away. A new request is only sent straight away if 6 s have passed since the last one; otherwise it waits for the 15 s cycle. So **the coach can miss the start of play by up to ~15 s, in every game with a title screen.**
+- Also: a controller stops after about 1.6 s of still screen and doesn't come back on its own. Turn mode only works for mouse games.
+
+### Offline testing (agent 3)
+- The looks code **runs on its own** without the model or Kaggle. It needs numpy and OpenCV, which our `.venv` doesn't have yet. For a quick smoke test the agent borrowed another local Python environment, without installing anything.
+- We already have frames: about 700 screenshots and 65 videos of the 4 sample games in `runs/`.
+- Smoke test: looks followed the Blarglike player correctly. It **lost the Off Line player** once its two-colour health bar changed colour.
+- Automatic true positions are easy for Off Line (a JavaScript variable) and likely for Asteroid. Worth building as a small benchmark: it measures tracking, not score.
+
+### What we take from it
+- With per-run noise of ±0.02, the leaderboard can't confirm gains of +0.01. We need changes that are **clearly right by logic**, small, and safe, and we accept that we can't prove each one.
+- Candidate first change of our own: **re-plan as soon as a scene change makes the in-flight coach reply stale.** It's a few lines, takes no control from the model, and helps the first seconds of every new game and level. Optionally bundled with the OBJECTS-name parser fix.
