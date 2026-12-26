@@ -1368,3 +1368,30 @@ Steps per game: 1000–2400, not 3000. That's expected: the game runs in real ti
 Mac check: the real controller-step code was given a scripted sequence of replies. v27 kept holding through every `''`; ours3 released after the arrow holds only. The harness rules confirm that a new reply replaces a running hold and releases its keys.
 
 Bench Version 2 was queued at 16:57: ours2 vs ours3 on Off Line and Asteroid, 3 rounds each (our readers can't score Cavebots; Blarglike scored zero for both versions last time, so it can't tell them apart). Expected ~2.2 GPU-hours.
+
+---
+
+## Entry 51 — 26 December 2026 — ours3 on the bench: no real difference
+
+**What ours3 is:** ours2 plus a steering fix. When a controller says "close enough" right after an open-ended arrow hold, ours3 lets go of the keys instead of holding them for up to 1.6 s. The coach prompt also asks for short taps near the target.
+
+**Bench Version 2:** 12 games of 10 min, generic agent (no game scripts), RTX Pro 6000, 7,810 s, 0 errors. The model was ready at 396 s.
+
+| Game | ours2 (3 rounds) | ours2 mean | ours3 (3 rounds) | ours3 mean |
+|---|---|---|---|---|
+| off_line | 0.060, 0.108, 0.073 | 0.080 | 0.059, 0.059, 0.109 | 0.076 |
+| asteroid_capitalist | 0.194, 0.201, 0.122 | 0.172 | 0.153, 0.285, 0.177 | 0.205 |
+| **all 6** | | **0.126** | | **0.140** |
+
+**The key number:** the release fired only **8 times in the whole bench**, all in ours3's first Off Line game, which scored 0.059. After that the count stayed at 8, while the controller was called about 13,800 times across all games. So the case we fixed (`''` right after an open-ended arrow hold) almost never happens: the coach's controllers mostly send timed holds or other keys.
+
+**Honest reading:**
+- Off Line is a tie (0.080 vs 0.076).
+- Asteroid looks better for ours3 (+0.033), but that rests on one 0.285 game, and the round-to-round spread inside each version is 0.08–0.13. The code fix never fired in Asteroid, so any change there came only from the reworded prompt, or luck.
+- The +0.014 overall is far smaller than the spread. **Not a clear win.** The scheduled submission stays ours2 run 2.
+
+**What we learned:**
+- The "steering overshoot" idea was right in theory but rare in practice. A cheap count told us that before we spent a submission on it.
+- 3 rounds still isn't enough to separate changes this small. A change has to move scores by much more than 0.1 per game to show up on this bench.
+- Run order was mixed (ours2, ours3, ours3, ours2, …), so time-of-run effects are balanced out.
+- The run used "Latest Container Image" (the import had changed the environment setting). It still ran cleanly.
