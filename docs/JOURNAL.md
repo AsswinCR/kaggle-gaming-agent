@@ -1299,3 +1299,22 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - We set the RTX Pro 6000 again. Version 1 queued at ~09:38 on 26 Dec.
 
 **Honest limits:** 3 sample games are not the 16 secret ones, and 1 round is still noisy. The bench is for spotting big effects and breakages fast, not for proving +0.01.
+
+---
+
+## Entry 48 — 26 December 2026 — The look-alike problem: root cause found, two fixes failed
+
+**What really happens on Asteroid** (frame-by-frame trace against the true positions):
+- It isn't blinking. **The ship dies** (frame 12), and the game moves it off-screen. The tracker stays on the **explosion spot** for 2–3 s, then drifts onto a grey asteroid flying past.
+- The ship **respawns somewhere else** 3 frames later. The tracker never goes back to it: the real ship, tilted, scores about 0.7, which isn't clearly better than what it's already locked onto.
+- Off Line has the same pattern in a mild form: after a crash, the player restarts in the middle of the screen.
+
+**Fix 3: "no far jumps for 1 s after a loss".** Worse. It blocked the respawn jump, so the tracker stuck to the death spot. Off Line fell from 96% to 65% on target, because it blocked the restart jump there too.
+
+**Fix 4: "switch to a clearly better match anywhere when the current lock is weak".** We tried 4 settings (weak below 0.6 or 0.7; better by 0.1 or 0.2). Off Line was unchanged. Asteroid was mixed or worse: exact box 56% → 30–46%, with one rough-box case 65% → 79%. No setting wins overall.
+
+**Decision:** no "ours3" from this. We don't keep tuning thresholds until one recording happens to look good; that would be fitting the noise of 2 recordings.
+
+**What we learned:**
+- Respawns are the real enemy of appearance tracking. The right signal is probably "the scene changed a lot / the player died", not colour or shape.
+- The coach re-boxing every 15 s is what rescues the tracker today (Asteroid 49% → 71%). A cheap, testable idea: ask the coach to re-box sooner when the tracker reports that an object stopped moving or became uncertain. It costs model calls, so the GPU bench should judge it, not the Mac test.
