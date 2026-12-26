@@ -1342,3 +1342,20 @@ Steps per game: 1000–2400, not 3000. That's expected: the game runs in real ti
 - We now know the bench gives sane numbers, so more rounds on Off Line and Asteroid (and swapping Blarglike for Cavebots) would give a real answer. Each round of 3 games × 2 settings costs about 1.2 GPU-hours of the weekly 30.
 
 **Update, later on 26 Dec:** ours2 run 1 scored **0.377** on the public board. That's our best yet (looks 0.374 and 0.372; ours1 0.371). The gap is only +0.004 over the looks mean, well inside the ~0.019 run-to-run noise, so it's "not worse" rather than "proven better". Run 2 is scheduled for 27 Dec.
+
+---
+
+## Entry 50 — 26 December 2026 — Where the general agent loses points
+
+**The board has moved.** #1 is 0.588 and #50 is 0.439. We're #979 of 3,661 at 0.377. The best public notebook is still 0.429 (a best-of-many), so the top teams' methods aren't public.
+
+**The bench played without game scripts.** That makes it a test of the general agent, which is exactly what the 16 hidden games get.
+
+**A helper read the agent code; I checked the key lines myself:**
+1. **Steering controllers overshoot** (checked in code). The coach prompt says to return `''` "when close", but `''` means *keep the current input*. A hold with no length lasts 1.6 s (`TRAIL_HOLD_MS`). So "I'm close, stop" actually means "keep turning for up to 1.6 s". That fits Off Line (we stay on the line 8–12 s; a human manages ~130 s).
+2. **Turn-based mode needs a mouse move** (checked in code). Arrow-key turn games like Blarglike never get it. It was made mouse-only on purpose after 2048 went badly slow in turn mode, so changing it is riskier.
+3. **We don't measure how much of each game the controller drives.** Cheap to add to the bench.
+
+**From the forum:** a team that consistently scores 0.392–0.406 says agents stall at 0.36–0.38 because of an unstable control loop, not missing game knowledge. Their fixes: resume the controller after a short hit flash, a stagnation nudge, and never letting a weak new controller replace a strong one. That supports idea 1.
+
+**Next candidate (ours3):** make `''` release the movement keys, and teach short taps (`hold ArrowLeft 60`) for small corrections. It's generic, cheap, and can be checked on the Mac before the GPU bench.
