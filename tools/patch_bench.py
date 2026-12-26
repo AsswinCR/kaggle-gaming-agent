@@ -1,0 +1,117 @@
+"""Build the private test-bench notebook from ours2: it plays sample games on Kaggle's GPU and scores them.
+
+    .venv/bin/python tools/patch_bench.py   kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_notebook.ipynb
+
+Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
+Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
+
+What the bench notebook does (it is NEVER submitted; it writes no submission.parquet):
+  * starts the model server in the commit run (FULL_COMMIT = True, the notebook's own switch);
+  * instead of serving, plays BENCH_GAMES for BENCH_MINUTES each with the GENERIC agent (start step + Qwen,
+    no scripted solvers), in-process, through the harness's own Game class (tools/bench/bench_core.py);
+  * plays every game under every config in BENCH_CONFIGS, order flipped game to game, on the same machine;
+  * scores with our local readers (tools/local_readers.py: off_line, asteroid_capitalist, blarglike);
+  * writes /kaggle/working/bench/bench_results.jsonl, bench_summary.txt and a video per game.
+
+Configs switch our flag-gated changes at run time between games: base = v27 behaviour, ours2 = all on.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "kaggle/looks_ours2_notebook.ipynb"
+OUT = ROOT / "kaggle/bench_notebook.ipynb"
+
+
+def code_cell(src: str) -> dict:
+    return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
+            "source": src.splitlines(keepends=True)}
+
+
+SETTINGS = """# ADDED BY US (kaggle_gaming_agent): TEST BENCH settings. This notebook is never submitted.
+BENCH_GAMES = ['off_line', 'asteroid_capitalist', 'blarglike']   # the sample games our readers can score
+BENCH_MINUTES = 10                                               # as in the evaluation
+BENCH_ROUNDS = 1                                                 # each round plays every game under every config
+BENCH_VIDEO = True
+print('TEST BENCH notebook:', BENCH_GAMES, BENCH_MINUTES, 'min x', BENCH_ROUNDS, 'round(s)')
+"""
+
+BENCH = """# ADDED BY US (kaggle_gaming_agent): play the bench instead of serving. See tools/patch_bench.py.
+import sys, time
+sys.path.insert(0, '/kaggle/working/bench')
+if chromium.wait():
+    print('warning: Chromium install returned an error')
+_ok = MANAGER.wait_until(25 * 60)
+print(f'model ready={_ok} at {time.time() - NOTEBOOK_START_TIME:.0f}s, state={MANAGER.state}', flush=True)
+if not _ok:
+    raise RuntimeError('the model server never became ready: no bench')
+
+import local_readers
+local_readers.install()
+import bench_core
+
+_LOOKS_V27 = LooksFix.__bases__[0]           # the v27 Looks class that ours2's LooksFix extends
+BENCH_CONFIGS = {
+    'base':  dict(OURS_REPLAN=False, OURS_OBJ_FIX=False, Looks=_LOOKS_V27),
+    'ours2': dict(OURS_REPLAN=True,  OURS_OBJ_FIX=True,  Looks=LooksFix),
+}
+
+
+def _apply(name):
+    globals().update(BENCH_CONFIGS[name])      # read at run time: Looks() is made fresh for every game
+    print(f'config {name}:', {k: getattr(v, '__name__', v) for k, v in BENCH_CONFIGS[name].items()}, flush=True)
+
+
+BENCH_ROWS = bench_core.run_bench(make_agent=StartStepAgent, apply_config=_apply, games=BENCH_GAMES,
+                                  configs=list(BENCH_CONFIGS), minutes=BENCH_MINUTES, rounds=BENCH_ROUNDS,
+                                  harness=harness, out_dir='/kaggle/working/bench', video=BENCH_VIDEO)
+print(f'bench done at {time.time() - NOTEBOOK_START_TIME:.0f}s')
+"""
+
+
+def replace_once(text: str, old: str, new: str) -> str:
+    if text.count(old) != 1:
+        sys.exit(f"patch anchor found {text.count(old)} times, expected 1:\n{old}")
+    return text.replace(old, new)
+
+
+def main() -> None:
+    nb = json.loads(SRC.read_text())
+    cells = nb["cells"]
+    src = lambda c: "".join(c["source"])
+
+    # 1. start the model server in this (commit) run
+    cfg = [c for c in cells if c["cell_type"] == "code" and "FULL_COMMIT = False" in src(c)]
+    if len(cfg) != 1:
+        sys.exit(f"expected one config cell, found {len(cfg)}")
+    cfg[0]["source"] = replace_once(src(cfg[0]), "FULL_COMMIT = False", "FULL_COMMIT = True   # ADDED BY US: bench").splitlines(keepends=True)
+
+    # 2. the serve cell becomes the bench; the two helper files are written just before it
+    serve = [i for i, c in enumerate(cells) if c["cell_type"] == "code" and "GGAInferenceServer().run()" in src(c)]
+    if len(serve) != 1:
+        sys.exit(f"expected one serve cell, found {len(serve)}")
+    i = serve[0]
+    core = (ROOT / "tools/bench/bench_core.py").read_text()
+    readers = (ROOT / "tools/local_readers.py").read_text()
+    cells[i] = code_cell(BENCH)
+    cells[i:i] = [code_cell("import os\nos.makedirs('/kaggle/working/bench', exist_ok=True)\n"),
+                  code_cell("%%writefile /kaggle/working/bench/bench_core.py\n" + core),
+                  code_cell("%%writefile /kaggle/working/bench/local_readers.py\n" + readers)]
+
+    # 3. title and settings at the top
+    assert cells[0]["cell_type"] == "markdown"
+    cells[0]["source"] = ["# GGA bench (private test bench, never submitted)\n", "\n",
+                          "Built by tools/patch_bench.py from our ours2 notebook (goodpjw2008's GGA v27, Apache 2.0, "
+                          "plus our flag-gated changes). It starts the model in the commit run and plays the sample "
+                          "games with the generic agent (no scripted solvers) under each config in BENCH_CONFIGS, "
+                          "scored by our local readers. It writes no submission file."]
+    cells.insert(1, code_cell(SETTINGS))
+    OUT.write_text(json.dumps(nb, indent=1))
+    print("wrote", OUT)
+
+
+if __name__ == "__main__":
+    main()
