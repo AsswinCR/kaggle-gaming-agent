@@ -1340,3 +1340,5 @@ Steps per game: 1000–2400, not 3000. That's expected: the game runs in real ti
 - The whole +0.011 comes from one Off Line game. Asteroid is a tie. Blarglike scores near zero with both settings, so it can't tell anything apart.
 - With 1 round, one lucky game decides it. This doesn't yet prove ours2 is better.
 - We now know the bench gives sane numbers, so more rounds on Off Line and Asteroid (and swapping Blarglike for Cavebots) would give a real answer. Each round of 3 games × 2 settings costs about 1.2 GPU-hours of the weekly 30.
+
+**Update, later on 26 Dec:** ours2 run 1 scored **0.377** on the public board. That's our best yet (looks 0.374 and 0.372; ours1 0.371). The gap is only +0.004 over the looks mean, well inside the ~0.019 run-to-run noise, so it's "not worse" rather than "proven better". Run 2 is scheduled for 27 Dec.
