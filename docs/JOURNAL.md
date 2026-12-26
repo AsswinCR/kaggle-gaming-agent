@@ -1267,3 +1267,10 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - The import reset the accelerator to "None", so we set it back to **RTX Pro 6000** (same as ours1). Check this after every import.
 - The test save ran in 160 s. The log shows `ours1: replan True | objects-name fix True`, `ours2: looks fix True` and `Loaded agent: Agent`, with no errors. Same container as ours1. Kaggle shows +87 / −3 lines against ours1, which is our new tracker class plus the title cell.
 - Ready to submit; earliest is 27 Dec, after ours1 run 2.
+
+---
+
+## Entry 46 — 26 December 2026 — ours1 run 1: 0.371
+
+- "looks + ours1" run 1 scored **0.371**. The looks base got 0.374 and 0.372 (mean 0.373). That's well inside the noise (SD about 0.019): no sign of harm, and no sign of a gain.
+- Today's single submission is **on hold**. ours2 contains everything in ours1 plus the tracker fix, so it may be the better use of the slot than ours1 run 2. Waiting for the user to choose.
