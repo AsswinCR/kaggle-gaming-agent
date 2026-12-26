@@ -1318,3 +1318,25 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 **What we learned:**
 - Respawns are the real enemy of appearance tracking. The right signal is probably "the scene changed a lot / the player died", not colour or shape.
 - The coach re-boxing every 15 s is what rescues the tracker today (Asteroid 49% → 71%). A cheap, testable idea: ask the coach to re-box sooner when the tracker reports that an object stopped moving or became uncertain. It costs model calls, so the GPU bench should judge it, not the Mac test.
+
+---
+
+## Entry 49 — 26 December 2026 — First bench run: it works; one round is too noisy to judge
+
+**What the bench is:** a Kaggle notebook (never submitted) that starts the same Qwen model as our submission and plays sample games with two settings, switched per game. **base** = v27 looks. **ours2** = ours1 fixes + the sturdier tracker. 3 games × 2 settings × 10 min, on the RTX Pro 6000. It took 72 min (about 10 min of that is model loading).
+
+**It worked:** model ready at 594 s, all 6 games ran, 0 agent errors, and the scores were read on Kaggle (none missing).
+
+| Game | base | ours2 |
+|---|---|---|
+| off_line | 0.060 (raw 47) | 0.095 (raw 74) |
+| asteroid_capitalist | 0.191 (raw 1100) | 0.189 (raw 1090) |
+| blarglike | 0.003 (raw 4) | 0.003 (raw 4) |
+| **mean** | **0.085** | **0.096** |
+
+Steps per game: 1000–2400, not 3000. That's expected: the game runs in real time, and any decision slower than 0.2 s skips grid points. The real scoring uses the same rule, so it isn't a bench bug.
+
+**Honest reading:**
+- The whole +0.011 comes from one Off Line game. Asteroid is a tie. Blarglike scores near zero with both settings, so it can't tell anything apart.
+- With 1 round, one lucky game decides it. This doesn't yet prove ours2 is better.
+- We now know the bench gives sane numbers, so more rounds on Off Line and Asteroid (and swapping Blarglike for Cavebots) would give a real answer. Each round of 3 games × 2 settings costs about 1.2 GPU-hours of the weekly 30.
