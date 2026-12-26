@@ -1274,3 +1274,4 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 
 - "looks + ours1" run 1 scored **0.371**. The looks base got 0.374 and 0.372 (mean 0.373). That's well inside the noise (SD about 0.019): no sign of harm, and no sign of a gain.
 - Today's single submission is **on hold**. ours2 contains everything in ours1 plus the tracker fix, so it may be the better use of the slot than ours1 run 2. Waiting for the user to choose.
+- **Decision:** today's slot went to **ours2 run 1** instead of ours1 run 2, because ours2 contains everything in ours1. Submitted 26 Dec ~08:39; exactly one entry, "Notebook Running". ours1 stays at one run (0.371).
