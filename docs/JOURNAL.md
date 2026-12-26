@@ -1275,3 +1275,27 @@ Script: `tools/patch_looks_ours1.py`. It reads `kaggle/looks_v27_notebook.ipynb`
 - "looks + ours1" run 1 scored **0.371**. The looks base got 0.374 and 0.372 (mean 0.373). That's well inside the noise (SD about 0.019): no sign of harm, and no sign of a gain.
 - Today's single submission is **on hold**. ours2 contains everything in ours1 plus the tracker fix, so it may be the better use of the slot than ours1 run 2. Waiting for the user to choose.
 - **Decision:** today's slot went to **ours2 run 1** instead of ours1 run 2, because ours2 contains everything in ours1. Submitted 26 Dec ~08:39; exactly one entry, "Notebook Running". ours1 stays at one run (0.371).
+
+---
+
+## Entry 47 — 26 December 2026 — A test bench on Kaggle's GPU
+
+**Why:** 1 leaderboard submission a day plus a run-to-run spread of about 0.02 means small gains can't be measured. Scored runs don't use the 30 GPU-hours a week, so ordinary "Save Version" runs are free testing capacity.
+
+**What we found in the code first:**
+- The notebook already has a switch, `FULL_COMMIT`, to start the model server in a normal save run.
+- It already installs Chromium and a virtual screen, and the competition data includes the 4 sample games. So the notebook can play games itself.
+- The harness's own runner (`gga/game.py`) loads the agent in a separate process from a file. But our agent lives in notebook cells, so the bench calls the agent **in the same process** and otherwise follows the runner step for step. One agent object plays every game, as in the evaluation.
+
+**What we built:**
+- `tools/bench/bench_core.py`: plays one game with any agent object and scores it with our local readers. It also schedules every game under every config, flipping the order from game to game, and writes `bench_results.jsonl`, a summary and videos.
+- `tools/bench/mac_check.py`: a Mac check with a random-key agent. Result: 149 decisions per 30 s (5 per second, as in scoring); scores read correctly; the schedule alternates correctly.
+- `tools/patch_bench.py`: turns ours2 into `kaggle/bench_notebook.ipynb` (gitignored). It sets `FULL_COMMIT = True`, replaces the serve cell with the bench, and writes the two helper files into the notebook. It writes **no submission file**, so it can't be submitted by mistake.
+- Configs switch our flags **between games at run time**: `base` = v27 behaviour, `ours2` = all of our changes. Checked offline: switching `Looks` back gives the v27 class, and the agent creates `Looks()` fresh in `_new_game`, so the switch takes effect per game.
+- Games: Off Line, Asteroid Capitalist, Blarglike (the ones our readers score), 10 min each, with the **generic agent** (start step + Qwen, no scripted solvers). One round = 3 games × 2 configs ≈ 70 min of GPU.
+
+**On Kaggle:**
+- "GGA bench" was made with Copy & edit of ours2 plus an import. The first import dropped all inputs; the second brought all 5 back (same as with ours1).
+- We set the RTX Pro 6000 again. Version 1 queued at ~09:38 on 26 Dec.
+
+**Honest limits:** 3 sample games are not the 16 secret ones, and 1 round is still noisy. The bench is for spotting big effects and breakages fast, not for proving +0.01.
