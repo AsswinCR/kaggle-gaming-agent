@@ -1359,3 +1359,12 @@ Steps per game: 1000–2400, not 3000. That's expected: the game runs in real ti
 **From the forum:** a team that consistently scores 0.392–0.406 says agents stall at 0.36–0.38 because of an unstable control loop, not missing game knowledge. Their fixes: resume the controller after a short hit flash, a stagnation nudge, and never letting a weak new controller replace a strong one. That supports idea 1.
 
 **Next candidate (ours3):** make `''` release the movement keys, and teach short taps (`hold ArrowLeft 60`) for small corrections. It's generic, cheap, and can be checked on the Mac before the GPU bench.
+
+**Update: ours3 built and on the bench.** `tools/patch_looks_ours3.py` (flag `GGA_STEERFIX`, on by default) adds 36 lines to the agent and removes none:
+- The prompt now says `'wait 50'` when close (let go) and short taps like `'hold ArrowLeft 80'` near the target.
+- In the code, a controller that returns `''` right after an open-ended arrow/WASD hold has its keys released once. Fire, mouse and timed holds behave as before.
+- It also counts controller calls and releases, so the bench can show how much of each game the controller drives.
+
+Mac check: the real controller-step code was given a scripted sequence of replies. v27 kept holding through every `''`; ours3 released after the arrow holds only. The harness rules confirm that a new reply replaces a running hold and releases its keys.
+
+Bench Version 2 was queued at 16:57: ours2 vs ours3 on Off Line and Asteroid, 3 rounds each (our readers can't score Cavebots; Blarglike scored zero for both versions last time, so it can't tell them apart). Expected ~2.2 GPU-hours.
