@@ -26,3 +26,5 @@ tools/looks_test/looks_only.py
 tools/looks_test/rec*/
 kaggle/looks_ours2_notebook.ipynb
 kaggle/bench_notebook.ipynb
+kaggle/looks_ours3_notebook.ipynb
+kaggle/bench_ours3_notebook.ipynb

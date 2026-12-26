@@ -1,6 +1,7 @@
 """Build the private test-bench notebook from ours2: it plays sample games on Kaggle's GPU and scores them.
 
-    .venv/bin/python tools/patch_bench.py   kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py         kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py ours3   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_ours3_notebook.ipynb
 
 Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
 Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
@@ -14,6 +15,8 @@ What the bench notebook does (it is NEVER submitted; it writes no submission.par
   * writes /kaggle/working/bench/bench_results.jsonl, bench_summary.txt and a video per game.
 
 Configs switch our flag-gated changes at run time between games: base = v27 behaviour, ours2 = all on.
+The ours3 bench compares ours2 with ours3 (only the steering fix differs) on the two games where steering matters
+and our readers can score: Off Line and Asteroid, 3 rounds, no video.
 """
 from __future__ import annotations
 
@@ -22,8 +25,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "kaggle/looks_ours2_notebook.ipynb"
-OUT = ROOT / "kaggle/bench_notebook.ipynb"
+VARIANTS = {
+    'ours2': dict(src="kaggle/looks_ours2_notebook.ipynb", out="kaggle/bench_notebook.ipynb", from_="ours2",
+                  games="['off_line', 'asteroid_capitalist', 'blarglike']", rounds=1, video=True, configs="""
+    'base':  dict(OURS_REPLAN=False, OURS_OBJ_FIX=False, Looks=_LOOKS_V27),
+    'ours2': dict(OURS_REPLAN=True,  OURS_OBJ_FIX=True,  Looks=LooksFix),
+"""),
+    'ours3': dict(src="kaggle/looks_ours3_notebook.ipynb", out="kaggle/bench_ours3_notebook.ipynb", from_="ours3",
+                  games="['off_line', 'asteroid_capitalist']", rounds=3, video=False, configs="""
+    'ours2': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False),
+    'ours3': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=True),
+"""),
+}
 
 
 def code_cell(src: str) -> dict:
@@ -32,10 +45,10 @@ def code_cell(src: str) -> dict:
 
 
 SETTINGS = """# ADDED BY US (kaggle_gaming_agent): TEST BENCH settings. This notebook is never submitted.
-BENCH_GAMES = ['off_line', 'asteroid_capitalist', 'blarglike']   # the sample games our readers can score
+BENCH_GAMES = {games}   # sample games our readers can score
 BENCH_MINUTES = 10                                               # as in the evaluation
-BENCH_ROUNDS = 1                                                 # each round plays every game under every config
-BENCH_VIDEO = True
+BENCH_ROUNDS = {rounds}                                                 # each round plays every game under every config
+BENCH_VIDEO = {video}
 print('TEST BENCH notebook:', BENCH_GAMES, BENCH_MINUTES, 'min x', BENCH_ROUNDS, 'round(s)')
 """
 
@@ -54,14 +67,13 @@ local_readers.install()
 import bench_core
 
 _LOOKS_V27 = LooksFix.__bases__[0]           # the v27 Looks class that ours2's LooksFix extends
-BENCH_CONFIGS = {
-    'base':  dict(OURS_REPLAN=False, OURS_OBJ_FIX=False, Looks=_LOOKS_V27),
-    'ours2': dict(OURS_REPLAN=True,  OURS_OBJ_FIX=True,  Looks=LooksFix),
-}
+BENCH_CONFIGS = {__CONFIGS__}
 
 
 def _apply(name):
     globals().update(BENCH_CONFIGS[name])      # read at run time: Looks() is made fresh for every game
+    if 'ours_use_steer_prompt' in globals():   # ours3: the coach prompt is picked by the flag
+        ours_use_steer_prompt(OURS_STEERFIX)
     print(f'config {name}:', {k: getattr(v, '__name__', v) for k, v in BENCH_CONFIGS[name].items()}, flush=True)
 
 
@@ -79,6 +91,9 @@ def replace_once(text: str, old: str, new: str) -> str:
 
 
 def main() -> None:
+    name = sys.argv[1] if len(sys.argv) > 1 else 'ours2'
+    v = VARIANTS[name]
+    SRC, OUT = ROOT / v['src'], ROOT / v['out']
     nb = json.loads(SRC.read_text())
     cells = nb["cells"]
     src = lambda c: "".join(c["source"])
@@ -96,7 +111,7 @@ def main() -> None:
     i = serve[0]
     core = (ROOT / "tools/bench/bench_core.py").read_text()
     readers = (ROOT / "tools/local_readers.py").read_text()
-    cells[i] = code_cell(BENCH)
+    cells[i] = code_cell(BENCH.replace('__CONFIGS__', v['configs']))
     cells[i:i] = [code_cell("import os\nos.makedirs('/kaggle/working/bench', exist_ok=True)\n"),
                   code_cell("%%writefile /kaggle/working/bench/bench_core.py\n" + core),
                   code_cell("%%writefile /kaggle/working/bench/local_readers.py\n" + readers)]
@@ -104,11 +119,11 @@ def main() -> None:
     # 3. title and settings at the top
     assert cells[0]["cell_type"] == "markdown"
     cells[0]["source"] = ["# GGA bench (private test bench, never submitted)\n", "\n",
-                          "Built by tools/patch_bench.py from our ours2 notebook (goodpjw2008's GGA v27, Apache 2.0, "
+                          f"Built by tools/patch_bench.py from our {v['from_']} notebook (goodpjw2008's GGA v27, Apache 2.0, "
                           "plus our flag-gated changes). It starts the model in the commit run and plays the sample "
                           "games with the generic agent (no scripted solvers) under each config in BENCH_CONFIGS, "
                           "scored by our local readers. It writes no submission file."]
-    cells.insert(1, code_cell(SETTINGS))
+    cells.insert(1, code_cell(SETTINGS.format(games=v['games'], rounds=v['rounds'], video=v['video'])))
     OUT.write_text(json.dumps(nb, indent=1))
     print("wrote", OUT)
 
