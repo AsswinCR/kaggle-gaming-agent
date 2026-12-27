@@ -3,6 +3,7 @@
     .venv/bin/python tools/patch_bench.py         kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_notebook.ipynb
     .venv/bin/python tools/patch_bench.py ours3   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_ours3_notebook.ipynb
     .venv/bin/python tools/patch_bench.py speed   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_speed_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py picture kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_picture_notebook.ipynb
 
 Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
 Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
@@ -21,6 +22,10 @@ and our readers can score: Off Line and Asteroid, 3 rounds, no video.
 The speed bench (ours2 behaviour) compares the actor's reply pad ACT_SECONDS 0.25 s (as shipped) with 0.12 s, and
 times every step: "raw" is QwenAgent's own time before its pad sleep, per mode (act, ctl, turn, ...), so we can see
 how many replies could catch the next decision point (about 130 ms).
+The picture bench (same timing code) shrinks only the ACTOR's screenshot (IMG_SIDE 1024 as shipped -> 640 -> 448;
+the coach's pictures stay as they are) and times each actor model call with its output length and picture count,
+to see whether a smaller picture brings the actor under ~130 ms. Pad 0.12 s for all, so steps reflect the speed.
+Coordinates are on a 0-999 grid, so a smaller picture does not change where clicks land.
 """
 from __future__ import annotations
 
@@ -45,7 +50,62 @@ VARIANTS = {
     'pad25': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.25),
     'pad12': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12),
 """),
+    'picture': dict(src="kaggle/looks_ours3_notebook.ipynb", out="kaggle/bench_picture_notebook.ipynb", from_="ours3",
+                    games="['off_line', 'asteroid_capitalist']", rounds=1, video=False, speed=True, sized=True,
+                    configs="""
+    'side1024': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12, ACTOR_SIDE=1024),
+    'side640':  dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12, ACTOR_SIDE=640),
+    'side448':  dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12, ACTOR_SIDE=448),
+"""),
 }
+
+SIZED = """
+# ADDED BY US: picture bench. Only the actor's screenshot is resized (the coach builds its pictures while the
+# agent's mode is still '?', which TimedAgent sets before every step), and every actor model call is timed.
+ACTOR_SIDE, ACTLOG = 1024, []
+
+
+class SizedQwen(QwenAgent):
+    def _view(self, frame):
+        global IMG_SIDE
+        if self.mode != 'act' or ACTOR_SIDE == IMG_SIDE:
+            return super()._view(frame)
+        old, IMG_SIDE = IMG_SIDE, ACTOR_SIDE
+        try:
+            return super()._view(frame)
+        finally:
+            IMG_SIDE = old
+
+
+MODEL_AGENT = SizedQwen          # StartStepAgent builds its model slot from this name
+_ours_generate = MANAGER.generate
+
+
+def _timed_generate(system, *a, **k):
+    t = time.monotonic()
+    out = _ours_generate(system, *a, **k)
+    if system == SYSTEM_ACT:
+        imgs = a[0] if a else []
+        ACTLOG.append((time.monotonic() - t, len(out or ''), len(imgs), max(imgs[0].size) if imgs else 0))
+    return out
+
+
+MANAGER.generate = _timed_generate
+
+
+def _actor_report():
+    if not ACTLOG:
+        return
+    q = lambda v, p: sorted(v)[min(len(v) - 1, int(p * len(v)))]
+    t = [x[0] for x in ACTLOG]
+    print(f'  actor calls n={len(t)} side {q([x[3] for x in ACTLOG], .5)} | model s med {q(t, .5):.3f} p90 {q(t, .9):.3f} '
+          f'| under 0.13s {sum(x < 0.13 for x in t) / len(t):.0%} | chars med {q([x[1] for x in ACTLOG], .5)}', flush=True)
+    for label, part in (('1 pic', [x for x in ACTLOG if x[2] == 1]), ('2 pics', [x for x in ACTLOG if x[2] > 1]),
+                        ('<=12 chars', [x for x in ACTLOG if x[1] <= 12]), ('>12 chars', [x for x in ACTLOG if x[1] > 12])):
+        if part:
+            print(f'    {label:<10} n={len(part):4d} model s med {q([x[0] for x in part], .5):.3f}', flush=True)
+    ACTLOG.clear()
+"""
 
 SPEED = """
 # ADDED BY US: speed test. Times every step; raw = QwenAgent's own time before its pad sleep.
@@ -80,6 +140,10 @@ class TimedAgent(StartStepAgent):
 
 SPEED_APPLY = """    if 'SPEED' in globals():                   # speed bench: report the game just played, set the actor pad
         _speed_report()
+        if 'ACTLOG' in globals():
+            _actor_report()
+            globals()['ACTOR_SIDE'] = BENCH_CONFIGS[name]['ACTOR_SIDE']
+            print('actor picture side =', ACTOR_SIDE, flush=True)
         _SPEED_LAST[0] = name
         MANAGER.timing['ACT_SECONDS'] = BENCH_CONFIGS[name]['ACT_PAD']
         print('actor pad ACT_SECONDS =', MANAGER.timing['ACT_SECONDS'], flush=True)
@@ -115,7 +179,7 @@ import bench_core
 
 _LOOKS_V27 = LooksFix.__bases__[0]           # the v27 Looks class that ours2's LooksFix extends
 BENCH_CONFIGS = {__CONFIGS__}
-__SPEED__
+__SPEED____SIZED__
 
 def _apply(name):
     globals().update(BENCH_CONFIGS[name])      # read at run time: Looks() is made fresh for every game
@@ -162,7 +226,8 @@ def main() -> None:
     bench = (BENCH.replace('__CONFIGS__', v['configs']).replace('__SPEED__', SPEED if sp else '')
              .replace('__SPEED_APPLY__', SPEED_APPLY if sp else '')
              .replace('__AGENT__', 'TimedAgent' if sp else 'StartStepAgent')
-             .replace('__SPEED_END__', '_speed_report()\n' if sp else ''))
+             .replace('__SPEED_END__', ('_speed_report()\n' + ('_actor_report()\n' if v.get('sized') else '')) if sp else '')
+             .replace('__SIZED__', SIZED if v.get('sized') else ''))
     cells[i] = code_cell(bench)
     cells[i:i] = [code_cell("import os\nos.makedirs('/kaggle/working/bench', exist_ok=True)\n"),
                   code_cell("%%writefile /kaggle/working/bench/bench_core.py\n" + core),
