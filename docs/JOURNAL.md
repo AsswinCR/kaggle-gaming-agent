@@ -1397,3 +1397,26 @@ Bench Version 2 was queued at 16:57: ours2 vs ours3 on Off Line and Asteroid, 3 
 - The run used "Latest Container Image" (the import had changed the environment setting). It still ran cleanly.
 
 **Update, 27 Dec morning:** ours2 run 2 was submitted at about 5:52am, right after the daily limit reset, and it's now running. Run 1 scored 0.377, against looks 0.373 (mean of 0.374 and 0.372) and ours1 0.371. Run 2 will show whether 0.377 holds up or was luck.
+
+---
+
+## Entry 52 — 27 December 2026 — Swarm: small tweaks can't show on the board
+
+**The big find: a public study of 68 submissions** (goodpjw's notebook "Many Versions, No Clear Gain"). The author submitted 19 versions of the same Qwen actor + coach + controller design, 68 times in all:
+- The mean was **0.362**, with a standard deviation of 0.019. No version could be shown to be better than another (p = 0.64).
+- What they tried: longer and shorter coach thinking, bigger memory, score nudges, a controller ledger, stall recovery, a "lab" that tests controllers on a recording, and looks.
+- The "0.414" in the title is the **best of 68 runs**. 80% of the runs fell between 0.341 and 0.384.
+- Other public notebooks show the same thing. The one at 0.420 now has a *current* score of 0.355 (its 0.420 came from version 70 of 89), and one notebook is titled "Variance 0.332–0.409".
+
+**What it means for us:**
+- Our looks-based runs (0.374, 0.372, 0.371, 0.377; mean 0.374) are already a bit above that 68-run mean.
+- Public notebook scores of 0.40–0.43 are lucky best picks, not better code.
+- The leaders at 0.55+ must be doing something structurally different, not tweaking this design.
+
+**The two helpers (both checked against the code):**
+1. **Coach fallbacks (84 of 509 calls).** A fallback happens when the first reply is cut off, empty, or lacks SCREEN. It is replaced by a weaker no-thinking retry, and the code doesn't record which of those three it was. Thinking and the answer share one 3,000-token cap. A cheap fix is to record the reason and add headroom. But goodpjw's tests of thinking length (700 / 1200 / 3500) showed nothing on the board.
+2. **Controller rollback isn't feasible as designed.** The only progress signal is the coach's free-text SCORE every ~6 s, which is too weak to compare two controllers. ctl_resume and ctl_scene_stop are 0 because the scene-change test needs a 22% change over the *whole frame*, which almost never happens. goodpjw saw the same: their resume fix fired 0 times in 24 runs.
+
+**A rule from the hosts** (forum post "Evaluation details"): a reply must arrive within about **130 ms** to catch the next decision point. Our games got only 1,500–2,700 of 3,000 decision points, so the agent misses many.
+
+**Decision:** stop spending daily submissions on small tweaks. They can't be told apart from noise. The next step should be a structurally different idea, or nothing.
