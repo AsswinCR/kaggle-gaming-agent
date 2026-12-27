@@ -1395,3 +1395,5 @@ Bench Version 2 was queued at 16:57: ours2 vs ours3 on Off Line and Asteroid, 3 
 - 3 rounds still isn't enough to separate changes this small. A change has to move scores by much more than 0.1 per game to show up on this bench.
 - Run order was mixed (ours2, ours3, ours3, ours2, …), so time-of-run effects are balanced out.
 - The run used "Latest Container Image" (the import had changed the environment setting). It still ran cleanly.
+
+**Update, 27 Dec morning:** ours2 run 2 was submitted at about 5:52am, right after the daily limit reset, and it's now running. Run 1 scored 0.377, against looks 0.373 (mean of 0.374 and 0.372) and ours1 0.371. Run 2 will show whether 0.377 holds up or was luck.
