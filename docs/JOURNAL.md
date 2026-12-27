@@ -1450,3 +1450,28 @@ The controller path has no sleep. Its lost points come from a slow tail: occasio
 **A caution:** decision points are a clean measurement (not noisy like scores), but more points doesn't automatically mean a better score.
 
 **Update: the speed test is running.** `tools/patch_bench.py speed` builds a bench with ours2 behaviour that plays Off Line and Asteroid once each with the actor's sleep at **0.25 s** (as shipped) and at **0.12 s**: 4 games, about 50 minutes. A small wrapper times every step: "raw" is the agent's own time *before* the sleep, split by mode (model move, controller, turn, start step). After each game it prints the median, 90th percentile, slowest step, and the share under 130 ms. Checked on the Mac with fake steps; the two older bench notebooks build byte-for-byte the same as before. Queued as GGA bench Version 3 ("speed test pad 0.25 vs 0.12"). Kaggle dropped the notebook's inputs on the first import; a second import with a longer wait brought them back.
+
+---
+
+## Entry 54 — 27 December 2026 — Speed test: the model itself is the slow part
+
+**Run:** GGA bench Version 3, 2,907 s, 0 errors. The model was ready at 420 s. Off Line and Asteroid were played once each with the actor's sleep at 0.25 s (as shipped) and at 0.12 s.
+
+| Game | Sleep | Decision points used | Model moves | Model's own time (median / 90%) | Controller moves | Controller time (median) | Score |
+|---|---|---|---|---|---|---|---|
+| Off Line | 0.25 | 2,172 | 662 | 0.262 / 0.321 s | 1,366 | 0.030 s | 0.105 |
+| Off Line | 0.12 | 2,721 | 258 | 0.251 / 0.285 s | 2,404 | 0.035 s | 0.060 |
+| Asteroid | 0.12 | 2,304 | 298 | 0.364 / 0.446 s | 1,940 | 0.050 s | 0.127 |
+| Asteroid | 0.25 | 1,728 | 483 | 0.429 / 0.626 s | 1,144 | 0.056 s | 0.208 |
+
+"Model's own time" is measured *before* the sleep.
+
+**Answers:**
+1. **The model is never fast enough.** 0% of its moves came in under 130 ms. It takes 0.25 s in Off Line and 0.36–0.43 s in Asteroid on its own, so the 0.25 s sleep costs almost nothing. Each model move uses 2 decision points (Off Line) or 2–3 (Asteroid), whatever the sleep.
+2. **More points with 0.12 s, but not because of the sleep.** The pad12 games happened to have far fewer model moves (258 vs 662; 298 vs 483) and more controller moves. Controller moves always catch the next point (98–100% under 130 ms). Only the short sleep on "unstick" moves really changed (0.25 → 0.12 s).
+3. **Why controller games still lose points:** not because the controller is slow (its 90th percentile is 0.035–0.060 s). Every lost point comes from model moves. A quick tally confirms it: in game 1, 662 model moves × ~0.4 s plus 1,366 controller moves × 0.2 s adds up to the whole 10 minutes.
+4. **Coach:** not slower with 0.12 s. It made 58 calls in Off Line at 0.12 s vs 43 at 0.25 s, and 42 in Asteroid at 0.12 s (with 14 fallbacks); the last game's count wasn't printed.
+
+**Scores mean nothing here** (one round each; earlier tests showed ±0.1 swings between rounds).
+
+**Reading:** removing the sleep is pointless, so keep 0.25. The real limit is how long the model takes for one move: 0.25–0.43 s, against a target under 0.13 s. To get there, the model call would have to be 2–3 times faster: for example a smaller picture (now up to 1,024 px on the long side), no second "stall" picture, or shorter answers. Even then it only helps while the model is driving, which was 15–40% of moves here. The controller already plays at full speed.
