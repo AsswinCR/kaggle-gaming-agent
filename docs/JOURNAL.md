@@ -1420,3 +1420,31 @@ Bench Version 2 was queued at 16:57: ours2 vs ours3 on Off Line and Asteroid, 3 
 **A rule from the hosts** (forum post "Evaluation details"): a reply must arrive within about **130 ms** to catch the next decision point. Our games got only 1,500–2,700 of 3,000 decision points, so the agent misses many.
 
 **Decision:** stop spending daily submissions on small tweaks. They can't be told apart from noise. The next step should be a structurally different idea, or nothing.
+
+---
+
+## Entry 53 — 27 December 2026 — Speed: the agent waits on purpose
+
+**Question:** why does the agent act on only 1,500–2,700 of the 3,000 decision points in a 10-minute game?
+
+**How the game clock works** (checked in `data/gga/lockstep.py` and `game.py`): the game never waits. A reply takes effect at the first decision point after it arrives. To catch the very next point it must arrive within about 130 ms. A late reply isn't lost; it just lands later, and the old keys stay held meanwhile. The agent always gets the newest frame, never a queued old one.
+
+**The main find** (a helper traced it; I checked the lines myself): the agent's `step()` **sleeps until 0.25 s have passed** whenever the AI model makes the move (`time.sleep(pad - thought_s)`, `ACT_SECONDS = 0.25`). 0.25 s is past the 130 ms window, so every such reply uses two decision points. The original author did this on purpose, so that runs repeat the same way ("replies padded to fixed wall-time slots").
+
+**This matches the bench log.** "think" there is the *median* time per step:
+| Who drove most of the game | Median step | Decision points used |
+|---|---|---|
+| The AI model each step (ctl_calls ~100–170) | 0.254 s | ~1,540, about half of 3,000 |
+| The controller (ctl_calls 1,300–2,400) | 0.04–0.06 s | 2,000–2,700 |
+
+The controller path has no sleep. Its lost points come from a slow tail: occasional steps that also build a coach request, compile and test a new controller, or run the tracker. The code alone can't say how long each of those takes.
+
+**What we don't know yet:** how long the model really takes *before* the sleep. If it's under ~130 ms, removing the sleep doubles the decisions in model-driven play. If it's 130–330 ms, removing it changes nothing, and only an asynchronous actor (answer "keep current input" now, apply the model's answer later) would catch more points.
+
+**Ranked options:**
+1. Measure first: log the time before the sleep, and the mode, for every step (cheap, no behaviour change).
+2. Lower the sleep from 0.25 s to about 0.12 s (one line). It only helps if the model is fast enough.
+3. Asynchronous actor: more answered points, but the extra replies just keep the current input; the model doesn't decide faster.
+4. Smaller actor image: maybe faster, maybe less accurate.
+
+**A caution:** decision points are a clean measurement (not noisy like scores), but more points doesn't automatically mean a better score.
