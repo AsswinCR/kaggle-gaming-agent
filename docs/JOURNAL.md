@@ -1481,3 +1481,38 @@ The controller path has no sleep. Its lost points come from a slow tail: occasio
 **Update, 27 Dec evening:**
 - **ours2 run 2 scored 0.376** (run 1: 0.377). ours2 is steady at about 0.377, our best. All five looks-based runs fall between 0.371 and 0.377.
 - **The picture test (Version 4) failed before any game.** Loading the 185 GB of model files never finished, so the model wasn't ready after 25 minutes and the bench stopped itself. In Version 3 the same step took 264 s. Our test code runs only after the model is ready, so it never ran: this was Kaggle's storage, not our change. It used about 25 minutes of GPU. Re-run as Version 5 ("picture test rerun") with the same code.
+
+---
+
+## Entry 55 — 28 December 2026 — Smaller picture: a bit faster, still far from 130 ms
+
+**Run:** GGA bench Version 5 (re-run of the failed Version 4), 4,110 s, 0 errors. The model was ready at 389 s. Off Line and Asteroid were played once at each model-picture size (1,024 / 640 / 448 px on the long side). The sleep was 0.12 s throughout, and the coach always saw the full picture.
+
+| Game | Setting | Real picture | Model calls | Model time (median / 90%) | Answer length (median) | Decision points | Model / controller moves | Score |
+|---|---|---|---|---|---|---|---|---|
+| Off Line | 1,024 | 550 px | 1,021 | 0.231 / 0.320 s | 13 chars | 1,701 | 987 / 378 | 0.065 |
+| Off Line | 640 | 550 px | 352 | 0.244 / 0.293 s | 19 | 2,612 | 352 / 2,222 | 0.060 |
+| Off Line | 448 | 448 px | 134 | 0.194 / 0.220 s | 18 | 2,858 | 134 / 2,707 | 0.041 |
+| Asteroid | 1,024 | 1,024 px | 604 | 0.344 / 0.395 s | 35 | 1,414 | 602 / 649 | 0.149 |
+| Asteroid | 640 | 640 px | 399 | 0.304 / 0.433 s | 36 | 2,162 | 392 / 1,556 | 0.193 |
+| Asteroid | 448 | 448 px | 469 | 0.226 / 0.421 s | 13 | 2,281 | 460 / 1,719 | 0.188 |
+
+**Surprise:** in Off Line the model's picture is only 550 px to begin with (the cropped game view is small), so the "1,024" and "640" settings sent the **same** picture there. Only 448 actually shrank it.
+
+**Answers:**
+1. **A smaller picture is a little faster, not enough.**
+   - Off Line: 550 → 448 px took the model from ~0.23–0.24 s to 0.19 s (about 18% less).
+   - Asteroid: 1,024 → 640 → 448 px went 0.34 → 0.30 → 0.23 s (about 35% less in total).
+   - **No size got even one model move under 0.13 s (0% in all six games).** The best median was 0.19 s.
+2. **Both reading and writing cost time; reading is the bigger chunk.**
+   - Picture size matters: at the same answer length (35–36 chars), Asteroid at 640 px was 0.04 s faster than at 1,024 px.
+   - A second "stall" picture always made it slower (e.g. 0.34 → 0.43 s, 0.30 → 0.50 s).
+   - Longer answers cost too: inside one game, answers over 12 characters took 0.01–0.06 s longer than short ones.
+   - Part of Asteroid's 448 gain is that its answers happened to be short there (13 chars vs 35), so the picture alone gave less than the 0.12 s drop suggests.
+   - Even a small picture with a short answer still takes ~0.18–0.21 s. That floor is the model's fixed cost for one call.
+3. **Decision points went up** (Off Line 1,701 → 2,612 → 2,858; Asteroid 1,414 → 2,162 → 2,281). As in entry 54, though, the main reason is that these games had far more controller moves and fewer model moves. A faster model explains only a small part of it.
+4. **Quality can't be judged from this.** One round per size, and earlier tests swung ±0.1 between rounds. The small picture could make the model see worse (small game pieces, text), and this test can't show that. The 448 Off Line score (0.041) was the lowest, but that's one round.
+
+**Reading:** shrinking the picture can't get the model to 130 ms. At best it saves 0.04–0.1 s per model move, and only in games with large game views. The speed path is mostly closed for this model: the 130 ms window is out of reach, so the agent will always miss 1–2 decision points per model move.
+
+**Recommended next step:** don't change the submission based on this. The only cheap, low-risk option is a 640 px model picture: no change in small-view games, about 12% faster in large-view ones. It's only worth trying if a 3-round bench showed scores holding up. Otherwise keep ours2 (0.377) as the main entry.
