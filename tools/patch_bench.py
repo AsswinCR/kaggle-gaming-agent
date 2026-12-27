@@ -2,6 +2,7 @@
 
     .venv/bin/python tools/patch_bench.py         kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_notebook.ipynb
     .venv/bin/python tools/patch_bench.py ours3   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_ours3_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py speed   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_speed_notebook.ipynb
 
 Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
 Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
@@ -17,6 +18,9 @@ What the bench notebook does (it is NEVER submitted; it writes no submission.par
 Configs switch our flag-gated changes at run time between games: base = v27 behaviour, ours2 = all on.
 The ours3 bench compares ours2 with ours3 (only the steering fix differs) on the two games where steering matters
 and our readers can score: Off Line and Asteroid, 3 rounds, no video.
+The speed bench (ours2 behaviour) compares the actor's reply pad ACT_SECONDS 0.25 s (as shipped) with 0.12 s, and
+times every step: "raw" is QwenAgent's own time before its pad sleep, per mode (act, ctl, turn, ...), so we can see
+how many replies could catch the next decision point (about 130 ms).
 """
 from __future__ import annotations
 
@@ -36,7 +40,50 @@ VARIANTS = {
     'ours2': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False),
     'ours3': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=True),
 """),
+    'speed': dict(src="kaggle/looks_ours3_notebook.ipynb", out="kaggle/bench_speed_notebook.ipynb", from_="ours3",
+                  games="['off_line', 'asteroid_capitalist']", rounds=1, video=False, speed=True, configs="""
+    'pad25': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.25),
+    'pad12': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12),
+"""),
 }
+
+SPEED = """
+# ADDED BY US: speed test. Times every step; raw = QwenAgent's own time before its pad sleep.
+SPEED, _SPEED_LAST = {}, [None]
+
+
+def _speed_report():
+    if not SPEED:
+        return
+    q = lambda a, p: a[min(len(a) - 1, int(p * len(a)))]
+    print(f'speed {_SPEED_LAST[0]}: {sum(len(v) for v in SPEED.values())} steps', flush=True)
+    for m, v in sorted(SPEED.items(), key=lambda kv: -len(kv[1])):
+        raw, out = sorted(x[0] for x in v), sorted(x[1] for x in v)
+        fast = sum(1 for x in raw if x < 0.13) / len(raw)
+        print(f'  {m:<10} n={len(v):5d} raw med {q(raw, .5):.3f} p90 {q(raw, .9):.3f} max {raw[-1]:.3f} | '
+              f'under 0.13s {fast:.0%} | outer med {q(out, .5):.3f} p90 {q(out, .9):.3f}', flush=True)
+    SPEED.clear()
+
+
+class TimedAgent(StartStepAgent):
+    def step(self, obs, tools):
+        g = self.gemma
+        g.thought_s, g.mode = None, '?'
+        t0 = time.monotonic()
+        a = super().step(obs, tools)
+        outer = time.monotonic() - t0
+        raw = g.thought_s
+        mode = 'start' if raw is None else (g.mode or '?')
+        SPEED.setdefault(mode, []).append((outer if raw is None else raw, outer))
+        return a
+"""
+
+SPEED_APPLY = """    if 'SPEED' in globals():                   # speed bench: report the game just played, set the actor pad
+        _speed_report()
+        _SPEED_LAST[0] = name
+        MANAGER.timing['ACT_SECONDS'] = BENCH_CONFIGS[name]['ACT_PAD']
+        print('actor pad ACT_SECONDS =', MANAGER.timing['ACT_SECONDS'], flush=True)
+"""
 
 
 def code_cell(src: str) -> dict:
@@ -68,19 +115,19 @@ import bench_core
 
 _LOOKS_V27 = LooksFix.__bases__[0]           # the v27 Looks class that ours2's LooksFix extends
 BENCH_CONFIGS = {__CONFIGS__}
-
+__SPEED__
 
 def _apply(name):
     globals().update(BENCH_CONFIGS[name])      # read at run time: Looks() is made fresh for every game
     if 'ours_use_steer_prompt' in globals():   # ours3: the coach prompt is picked by the flag
         ours_use_steer_prompt(OURS_STEERFIX)
-    print(f'config {name}:', {k: getattr(v, '__name__', v) for k, v in BENCH_CONFIGS[name].items()}, flush=True)
+__SPEED_APPLY__    print(f'config {name}:', {k: getattr(v, '__name__', v) for k, v in BENCH_CONFIGS[name].items()}, flush=True)
 
 
-BENCH_ROWS = bench_core.run_bench(make_agent=StartStepAgent, apply_config=_apply, games=BENCH_GAMES,
+BENCH_ROWS = bench_core.run_bench(make_agent=__AGENT__, apply_config=_apply, games=BENCH_GAMES,
                                   configs=list(BENCH_CONFIGS), minutes=BENCH_MINUTES, rounds=BENCH_ROUNDS,
                                   harness=harness, out_dir='/kaggle/working/bench', video=BENCH_VIDEO)
-print(f'bench done at {time.time() - NOTEBOOK_START_TIME:.0f}s')
+__SPEED_END__print(f'bench done at {time.time() - NOTEBOOK_START_TIME:.0f}s')
 """
 
 
@@ -111,7 +158,12 @@ def main() -> None:
     i = serve[0]
     core = (ROOT / "tools/bench/bench_core.py").read_text()
     readers = (ROOT / "tools/local_readers.py").read_text()
-    cells[i] = code_cell(BENCH.replace('__CONFIGS__', v['configs']))
+    sp = v.get('speed', False)
+    bench = (BENCH.replace('__CONFIGS__', v['configs']).replace('__SPEED__', SPEED if sp else '')
+             .replace('__SPEED_APPLY__', SPEED_APPLY if sp else '')
+             .replace('__AGENT__', 'TimedAgent' if sp else 'StartStepAgent')
+             .replace('__SPEED_END__', '_speed_report()\n' if sp else ''))
+    cells[i] = code_cell(bench)
     cells[i:i] = [code_cell("import os\nos.makedirs('/kaggle/working/bench', exist_ok=True)\n"),
                   code_cell("%%writefile /kaggle/working/bench/bench_core.py\n" + core),
                   code_cell("%%writefile /kaggle/working/bench/local_readers.py\n" + readers)]

@@ -1448,3 +1448,5 @@ The controller path has no sleep. Its lost points come from a slow tail: occasio
 4. Smaller actor image: maybe faster, maybe less accurate.
 
 **A caution:** decision points are a clean measurement (not noisy like scores), but more points doesn't automatically mean a better score.
+
+**Update: the speed test is running.** `tools/patch_bench.py speed` builds a bench with ours2 behaviour that plays Off Line and Asteroid once each with the actor's sleep at **0.25 s** (as shipped) and at **0.12 s**: 4 games, about 50 minutes. A small wrapper times every step: "raw" is the agent's own time *before* the sleep, split by mode (model move, controller, turn, start step). After each game it prints the median, 90th percentile, slowest step, and the share under 130 ms. Checked on the Mac with fake steps; the two older bench notebooks build byte-for-byte the same as before. Queued as GGA bench Version 3 ("speed test pad 0.25 vs 0.12"). Kaggle dropped the notebook's inputs on the first import; a second import with a longer wait brought them back.
