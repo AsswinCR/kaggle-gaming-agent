@@ -6,6 +6,7 @@
     .venv/bin/python tools/patch_bench.py picture kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_picture_notebook.ipynb
     .venv/bin/python tools/patch_bench.py practice kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_practice_notebook.ipynb
     .venv/bin/python tools/patch_bench.py diag    kaggle/looks_ours4_notebook.ipynb -> kaggle/bench_diag_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py ours5   kaggle/looks_ours5_notebook.ipynb -> kaggle/bench_ours5_notebook.ipynb
 
 Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
 Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
@@ -34,6 +35,9 @@ the hidden games) and the 3 sample games our readers score. It shows which kinds
 The diag bench plays ours4 with the autopilot OFF (= ours2 + counters) once on the 3 practice games that scored ~0
 (radius_raid, zero_volt_x, space_huggers) and Asteroid, with video, and writes every coach reply and controller
 event per game to /kaggle/working/bench/diag/: how often the coach writes a controller and why it stops.
+The ours5 bench plays ours5 twice on the same 14 games as the practice bench, with the diag logs. ours5 differs from
+ours2 only where the coach writes code without the CODE: label (counter code_nolabel), so the logs show which games
+the fix touched; compare with the practice bench's ours2 run (journal entry 57).
 """
 from __future__ import annotations
 
@@ -76,6 +80,13 @@ VARIANTS = {
                  games="['radius_raid', 'zero_volt_x', 'space_huggers', 'asteroid_capitalist']",
                  rounds=1, video=True, practice=True, diag=True, configs="""
     'ours2': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_AUTOPILOT=False),
+"""),
+    'ours5': dict(src="kaggle/looks_ours5_notebook.ipynb", out="kaggle/bench_ours5_notebook.ipynb", from_="ours5",
+                  games=("['g2048', 'black_hole_square', 'radius_raid', 'zero_volt_x', 'space_huggers', 'elematter',\n"
+                         "               'canvas_td', 'progress_knight', 'klondike', 'canvas_cruiser', 'puttlab',\n"
+                         "               'off_line', 'asteroid_capitalist', 'blarglike']"),
+                  rounds=2, video=False, practice=True, diag=True, configs="""
+    'ours5': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_AUTOPILOT=False, OURS_CODEFIX=True),
 """),
 }
 

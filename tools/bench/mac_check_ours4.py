@@ -9,6 +9,8 @@ No GPU and no model: the agent cell of looks_ours4_notebook.ipynb runs as is, bu
   - the actor (MANAGER.generate) answers with a "hold fire" line for the game, and every 8th call with the start
     command (as the real actor clicks a menu's button when the coach's notes say so).
 So 'fire' = start the game and hold fire, never dodge (a model-free baseline), and 'ap' = the same plus the autopilot.
+Config 'nolabel' (with AP_NOTEBOOK=kaggle/looks_ours5_notebook.ipynb): the coach writes a controller in a ```python
+block without the CODE: label; ours5 must run it (stats code_nolabel, ctl_code), ours4 must not.
 Needs the practice pack in data/practice_pack (journal entry 59). Writes to runs/bench_mac_ours4 (not in git).
 """
 import json
@@ -45,6 +47,9 @@ def coach_reply():
              f"ACT: {start}", "OBJECTS: none", "CODE: none"]
     if CURRENT["config"] == "ap" and not menu:
         lines.append(shooter)
+    if CURRENT["config"] == "nolabel" and not menu:      # ours5 check: a controller with no CODE: label
+        lines.remove("CODE: none")
+        lines += ["```python", "def control(s):", f"    return '{fire}'", "```"]
     return "\n".join(lines)
 
 
@@ -73,7 +78,7 @@ class FakeManager:
 
 def load_agent():
     """Run the notebook's backend + agent cells in one namespace, with the model swapped for the fakes."""
-    nb = json.loads((ROOT / "kaggle/looks_ours4_notebook.ipynb").read_text())
+    nb = json.loads((ROOT / os.environ.get("AP_NOTEBOOK", "kaggle/looks_ours4_notebook.ipynb")).read_text())
     cells = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
     backend = next(c for c in cells if "class FlashNextBackend" in c)
     agent = next(c for c in cells if "class QwenAgent" in c)
