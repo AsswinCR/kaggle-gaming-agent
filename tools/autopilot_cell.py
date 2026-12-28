@@ -4,8 +4,9 @@
 #
 # The coach writes one line, SHOOTER: move=arrows fire=z aim=up, instead of a controller. Then this fixed controller
 # plays every grid point (0.2 s) with no model: find the player, dodge what moves toward it, keep firing, aim.
-OURS_AUTOPILOT = os.environ.get('GGA_AUTOPILOT', '1') == '1'
+OURS_AUTOPILOT = os.environ.get('GGA_AUTOPILOT', '0') == '1'   # parked (journal 61): off unless asked for
 AP_DEBUG = os.environ.get('GGA_AP_DEBUG') == '1'
+AP_ORACLE = None                     # tests only: a function giving the player's true Blob (or None)
 print('ours4: shooter autopilot', OURS_AUTOPILOT)
 AP_HORIZON = (0.1, 0.25, 0.4, 0.6)   # seconds ahead the dodge looks
 AP_SAFE = 70                         # grid units of clearance wanted around a threat (plus both objects' sizes)
@@ -78,6 +79,8 @@ class Autopilot:
     def _player(self, s):
         m, tr = self.m, s._tracker
         p, src = s.me(), 'me'
+        if AP_ORACLE is not None:
+            p, src = AP_ORACLE(), 'oracle'
         if p is None:
             p, src = self._see(s, self.cfg['player']), 'see'
         if p is None:
@@ -86,7 +89,7 @@ class Autopilot:
             p, src = _make_point(500, 500, 40, 40), 'centre'      # the camera follows the player
         if p is None and m.get('p') and s.t - m['p_t'] < 1.0:
             p, src = _make_point(*m['p']), 'last'
-        if p is not None and src in ('me', 'see', 'probe'):
+        if p is not None and src in ('me', 'see', 'probe', 'oracle'):
             if m.get('p') and any(m.get('u', (0, 0))) and 0.1 < s.t - m['p_t'] < 0.5:
                 v = _math.hypot(p.x - m['p'][0], p.y - m['p'][1]) / (s.t - m['p_t'])
                 if 40 < v < 2000:
@@ -155,6 +158,8 @@ class Autopilot:
             if known and _math.hypot(vx - gx / 0.2, vy - gy / 0.2) < 25 and _math.hypot(gx, gy) > 2:
                 continue                                         # scrolls with the scenery: background
             moving = _math.hypot(vx, vy) > 20 or t.get('sample_velocity') is not None
+            if p is not None and moving and (b.x - p.x) * vx + (b.y - p.y) * vy > 0:
+                continue                                         # moving away from us (our own shots too)
             if not moving and len(t.get('hist', ())) < 2:
                 continue                                         # still and new: decoration until it moves
             rows.append((b.x, b.y, vx, vy, (b.w + b.h) / 4, b.n))

@@ -4,7 +4,7 @@
 
 Applies everything in tools/patch_looks_ours2.py (and so ours1), then:
 
-5. OURS_AUTOPILOT (GGA_AUTOPILOT, default on). The practice test (entry 57) scored about 0 on shooters even though
+5. OURS_AUTOPILOT (GGA_AUTOPILOT, default OFF since journal 61: it lost to "hold fire" on the Mac). The practice test (entry 57) scored about 0 on shooters even though
    the coach may write its own controller there. Now the coach can instead write one line,
        SHOOTER: move=arrows|wasd|mouse fire=space|z|x|mouse|auto aim=mouse|up|down|left|right|facing|none
    and our fixed controller (tools/autopilot_cell.py) plays every grid point: it finds the player (s.me(), else the

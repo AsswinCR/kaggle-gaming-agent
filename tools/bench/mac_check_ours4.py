@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 sys.path[:0] = [str(DATA), str(ROOT / "tools"), str(Path(__file__).parent)]
 os.environ.setdefault("GGA_HEADLESS", "1")
+os.environ.setdefault("GGA_AUTOPILOT", "1")   # the autopilot is off by default in the notebook
 
 import local_readers  # noqa: E402
 local_readers.install()
@@ -85,6 +86,39 @@ def load_agent():
     return ns
 
 
+def add_oracle(ns):
+    """GGA_AP_ORACLE=1, Asteroid only: tell the autopilot where the ship really is, found by the Asteroid scripted
+    solver's own pixel reader (the only bright green object below the HUD). Tests dodging and aiming on their own."""
+    nb = json.loads((ROOT / "kaggle/looks_ours4_notebook.ipynb").read_text())
+    src = next("".join(c["source"]) for c in nb["cells"]
+               if "".join(c["source"]).startswith("%%writefile /kaggle/working/solvers/asteroid_capitalist.py"))
+    sol = {"__name__": "ac_solver"}
+    exec(compile(src.split("\n", 1)[1], "<asteroid solver>", "exec"), sol)
+    seen = {}
+    step = ns["QwenAgent"].step
+
+    def spy(self, obs, tools):
+        seen["image"], seen["agent"] = obs.image, self
+        return step(self, obs, tools)
+
+    def oracle():
+        if CURRENT["game"] != "asteroid_capitalist" or "image" not in seen:
+            return None
+        ships = sol["_perceive"](seen["image"])[2]
+        if not ships:
+            return None
+        x, y, n, w, h = max(ships, key=lambda b: b[2])
+        a = seen["agent"]
+        W, H = sol["Image"].open(sol["io"].BytesIO(seen["image"])).size      # (blobs are in screen px)
+        l, t, r, b = a.fbox if a.fbox else (0, 0, W, H)
+        gx, gy = (x - l) * 1000.0 / (r - l), (y - t) * 1000.0 / (b - t)
+        gw, gh = max(10, w * 1000.0 / (r - l)), max(10, h * 1000.0 / (b - t))
+        return ns["_make_point"](gx, gy, gw, gh)
+
+    ns["QwenAgent"].step = spy
+    ns["AP_ORACLE"] = oracle
+
+
 def main():
     minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 1.0
     rounds = int(sys.argv[2]) if len(sys.argv) > 2 else 1
@@ -93,6 +127,8 @@ def main():
     practice_setup.setup(DATA, DATA / "practice_pack", games=[g for g in games if g in practice_setup.WORKING],
                          twin=ROOT / "runs/practice_twin")
     ns = load_agent()
+    if os.environ.get("GGA_AP_ORACLE") == "1":
+        add_oracle(ns)
     out = ROOT / "runs/bench_mac_ours4"
     rows = []
     for r in range(rounds):

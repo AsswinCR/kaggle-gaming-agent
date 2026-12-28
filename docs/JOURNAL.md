@@ -1654,3 +1654,23 @@ The full design is in `docs/research/shooter_autopilot.md`.
 - In real games the coach names the player in OBJECTS (`s.see('player')`, the looks tracker: 49–96% of frames in the entry 44 test). The stand-in coach doesn't, so this test is harder than the real thing for finding the player.
 
 **Next:** test the dodging and aiming on their own by giving the Mac test the ship's true position on Asteroid (`tools/looks_test/record_asteroid.py` already reads it from the game). If the autopilot can't beat "hold fire" even then, drop the idea before spending GPU hours. If it can, run the Kaggle bench, where the real coach names the ship.
+
+## Entry 61 — 28 December 2026 — Perfect-position test: the autopilot loses to "hold fire"
+
+**Test:** Asteroid Capitalist on the Mac, real agent code, scripted stand-in model, 1.5 min per run, 3 rounds. In config `ap`, the autopilot gets the ship's **true position** from the Asteroid scripted solver's pixel reader (`GGA_AP_ORACLE=1`), so player-finding is taken out of the question. It also now ignores things moving away from the ship, including our own shots.
+
+| Config | Score | Raw ($) | Ship known |
+|---|---|---|---|
+| hold fire (aim right) | **0.200** | 1150 | — |
+| autopilot + true position | 0.172 | 990 | 326 of 357 moves (91%) |
+
+- All 3 rounds gave exactly the same numbers. On the Mac this game and our agent are deterministic, so the 3 rounds were really one. Kaggle varies because of the model.
+- Even knowing exactly where the ship is, dodging plus aiming at the nearest enemy earned less than flying nowhere and firing to the right.
+
+**Reading:** the bar we set in entry 60 isn't met, so the autopilot is **parked**. The code stays in git with `GGA_AUTOPILOT` defaulting to off, and no GPU hours were spent. Likely reasons:
+1. On Asteroid, enemies come from the right and fly left, so a fixed aim to the right already hits most of them. Turning to aim at "the nearest" wastes shots.
+2. A generic dodge can't predict a game's real physics (momentum) the way the hand-written Asteroid solver does.
+
+A model-free genre module needs game-type knowledge (where enemies come from, how the ship moves), and finding the player blind is unsolved. That's more than one generic shooter controller.
+
+**What we keep:** the Mac rig (real agent + scripted model) for checking agent changes without a GPU, the practice pack on the Mac, and the controller counters in ours4.
