@@ -1621,3 +1621,36 @@ The full design is in `docs/research/shooter_autopilot.md`.
   - zero_volt_x: arrows move, Z fires (vertical shoot-'em-up) → `move=arrows fire=z aim=none`
   - space_huggers: arrows move/jump, Z shoots → `move=arrows fire=z aim=facing`. Its score is 100 × level + kills, with a floor of 100 and a reference of 600. Our 0.044 meant level 1 and 22 kills, so reaching level 2 is worth about +0.2.
 - All three fit the autopilot's menu, so the design needs no new fields.
+
+## Entry 60 — 28 December 2026 — Shooter autopilot built; first Mac test: no gain yet
+
+**Built (not submitted, not on Kaggle yet):**
+- `tools/autopilot_cell.py`: the autopilot. Every 0.2 s it finds the player, scores 9 moves (8 directions + stay) against where each moving thing will be over the next 0.1–0.6 s, keeps firing and aims or lines up.
+- `tools/patch_looks_ours4.py`: ours4 = ours2 + the autopilot.
+  - The coach switches it on with one `SHOOTER:` line.
+  - It never starts on a screen the coach calls a menu or game over.
+  - It hands back after 5 s without finding the player.
+  - `CODE: none` doesn't stop it.
+  - New counters per game (`ap_*`, `stop_*`, `ctl_code`).
+- `tools/bench/mac_check_ours4.py`: a Mac test that runs the **real agent code** with a scripted stand-in model. The coach always gives the same reply (start, and in config `ap` the SHOOTER line). The actor holds fire and clicks start every 8th call.
+
+**Bugs the Mac test caught (fixed):**
+1. A reply with both a start click and SHOOTER let the autopilot take over before the click. Now it's skipped on menu screens, and it hands back when no player is found.
+2. `CODE: none` in the same reply killed the autopilot.
+
+**First comparison** (1 min per game, 1 round, stand-in coach that never names the player):
+
+| Game | Hold fire | Autopilot |
+|---|---|---|
+| radius_raid | 0.001 | 0.003 |
+| zero_volt_x | 0.015 | 0.015 |
+| space_huggers | 0.000 | 0.000 |
+| asteroid_capitalist | 0.179 | 0.134 |
+
+**Why no gain: it rarely knows where our ship is.**
+- `s.me()` (the built-in player finder) almost never locked on.
+- A looser check of our own ("which object moved the way we pressed", lag allowed) found it now and then. But Asteroid's ship drifts with momentum, and enemy formations move just as consistently, so several objects score alike.
+- Without the player, the autopilot only probes and fires.
+- In real games the coach names the player in OBJECTS (`s.see('player')`, the looks tracker: 49–96% of frames in the entry 44 test). The stand-in coach doesn't, so this test is harder than the real thing for finding the player.
+
+**Next:** test the dodging and aiming on their own by giving the Mac test the ship's true position on Asteroid (`tools/looks_test/record_asteroid.py` already reads it from the game). If the autopilot can't beat "hold fire" even then, drop the idea before spending GPU hours. If it can, run the Kaggle bench, where the real coach names the ship.
