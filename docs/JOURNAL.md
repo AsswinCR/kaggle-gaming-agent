@@ -1559,3 +1559,39 @@ The Kaggle dataset `teddybrown414/gga-practice-pack` has **14 more open-licence 
 - The top teams are 2–3× better on unseen games. The public hints point to (a) testing on many games, (b) code that reacts fast instead of the model clicking, and (c) small generic modules for whole game types.
 
 **Recommended next step:** add the practice pack to our bench and run ours2 once on all 15 working games (11 practice + 4 samples, scripts off). That's about 2.5 h of GPU. It shows which game types we score 0 on. Then pick one type and build a generic module for it (for example "the coach writes a fast tick program"), and judge it on the games of that type, not on the board.
+
+## Entry 57 — 28 December 2026 — Practice test: ours2 on 14 games
+
+GGA bench Version 6 (bench only, never submitted). It played ours2 once on 11 GGA Practice Pack games plus 3 sample games, with no game scripts. Run time was 9,205 s, the model was ready at 458 s, and the log said `practice pack: 11 games, 11 readers`. All 14 games ran with 0 errors and no Traceback.
+
+| # | Game | Genre | Score | Raw | Steps | Think |
+|---|---|---|---|---|---|---|
+| 1 | g2048 | Puzzle | 0.398 | 3184 | 2488 | 0.061 s |
+| 2 | black_hole_square | Puzzle | 0.583 | 7 | 2940 | 0.036 s |
+| 3 | radius_raid | Shooter | **0.022** | 870 | 2885 | 0.058 s |
+| 4 | zero_volt_x | Shooter | **0.058** | 1150 | 2755 | 0.065 s |
+| 5 | space_huggers | Platformer | **0.044** | 122 | 2267 | 0.073 s |
+| 6 | elematter | Tower Defense | 1.000 | 20 | 1893 | 0.043 s |
+| 7 | canvas_td | Tower Defense | 0.320 | 95 | 994 | 0.405 s |
+| 8 | progress_knight | Simulation | 0.125 | 50 | 1620 | 0.27 s |
+| 9 | klondike | Card | 0.096 | 5 | 2846 | 0.041 s |
+| 10 | canvas_cruiser | Racing | 0.280 | 1.4 | 2367 | 0.053 s |
+| 11 | puttlab | Sports | 0.100 | 1 | 2574 | 0.042 s |
+| 12 | off_line | Racing (sample) | 0.074 | 58 | 2688 | 0.038 s |
+| 13 | asteroid_capitalist | Action (sample) | 0.144 | 830 | 2485 | 0.055 s |
+| 14 | blarglike | Roguelike (sample) | **0.001** | 2 | 2635 | 0.055 s |
+
+**Mean over the 14 games: 0.232.**
+
+### Reading
+- **Near 0:** both shooters (0.02 and 0.06), the platformer (0.04) and blarglike (0.00). These are fast real-time games where you dodge, aim and jump. The model answers in about 0.2 s, which is too slow for them (entries 54–55).
+- **Low:** card (0.10), sports (0.10), simulation (0.13), and the samples Off Line (0.07) and Asteroid (0.14).
+- **Decent:** puzzles (0.40 and 0.58), tower defense (1.00 and 0.32) and Canvas Cruiser (0.28). These are slow or turn-based games where thinking speed doesn't matter.
+- elematter's 1.0 is probably an easy cap, not real skill.
+- Caveats:
+  - This was one round, so each number is noisy (±0.05 or more on most games).
+  - The practice games aren't leaderboard games; they just stand in for the unseen ones.
+
+**Best target for one generic module: real-time action (shooter/dodger, then platformer).** There are 3 games here near 0 and the sample Asteroid is low too. Shooters and action games are likely common in the hidden set, and the cause is clear (the model is too slow). The idea is a model-free module that reacts every frame: move away from nearby dangers, keep shooting, and aim at the nearest target. Another team measured that reflexes overriding a healthy model cost −0.06 (entry 56), so the module must switch on only for games the coach classifies as real-time shooters, and be judged on radius_raid, zero_volt_x, space_huggers and asteroid_capitalist, not on the board.
+
+**Recommended next step:** design that shooter module and test it on those 4 games (2 rounds) before touching the submission.
