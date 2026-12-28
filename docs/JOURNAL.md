@@ -1516,3 +1516,46 @@ The controller path has no sleep. Its lost points come from a slow tail: occasio
 **Reading:** shrinking the picture can't get the model to 130 ms. At best it saves 0.04–0.1 s per model move, and only in games with large game views. The speed path is mostly closed for this model: the 130 ms window is out of reach, so the agent will always miss 1–2 decision points per model move.
 
 **Recommended next step:** don't change the submission based on this. The only cheap, low-risk option is a 640 px model picture: no change in small-view games, about 12% faster in large-view ones. It's only worth trying if a 3-round bench showed scores holding up. Otherwise keep ours2 (0.377) as the main entry.
+
+---
+
+## Entry 56 — 28 December 2026 — How the top teams might be doing it
+
+**The board today:** #1 Daniel Franzen 0.588, #2 0.574, #3–#7 0.505–0.515. We're #1024 at 0.377, with about 20 teams on the same score. None of the top 10 has shared a method. These notes come from 6 forum posts (read 28 Dec).
+
+### 1. The real gap is on the hidden games
+
+A forum comment (CPMP) gives the math. The 4 sample games are 1/4 of the public board, and the public scripts score about 1.0 on them. So:
+
+> public score ≈ 0.75 × (score on hidden games) + 0.25, which gives hidden ≈ 4/3 × (public − 0.25)
+
+| Who | Public | Estimated score on unseen games |
+|---|---|---|
+| Us (ours2) | 0.377 | **0.17** |
+| 28th place (mean 0.40) | 0.40 | 0.20 |
+| #5–#7 | ~0.51 | 0.35 |
+| #1 | 0.588 | **0.45** |
+
+People who submit with no sample scripts report 0.10–0.20 (0.115, 0.13–0.15, ~0.16 on average, 0.195). So our 0.17 is normal for this Qwen design. The leader is about **2.5× better on games it has never seen**. That's a different kind of agent, not a tweak.
+
+### 2. What stronger teams say they do
+
+- **Test on many games, many times** (28th place, mean ~0.40): "a 22-game local dev set and a simulator; I judge every change on repeated runs".
+- **Small game-type modules with no model in them:** the same team has a "model-free pilot" for one-button flying games. It scored 0.97 locally on a game where their model agent scored 0.
+- **The model writes code, the code plays.** One team describes "small programs react on every tick, and a model writes them on the spot for each new game". huikang hints at the same thing: an agent "could spend two minutes writing a solver". This sidesteps the 130 ms problem from entries 54–55, because code reacts in milliseconds. Our stack already has a coach-written controller, but it's used in a limited way.
+- **A self-tuning supervisor** ("APC" post): 7 listed runs between 0.392 and 0.406, tested on a 14-game lab. The runs are hand-picked (their other versions scored 0.374–0.387), and the write-up is mostly jargon, so treat it with care.
+
+### 3. Things other teams measured that hurt
+- Reflexes that override a healthy model: 0.305 vs ~0.36.
+- Detecting game over and restarting: 0.22. It gave false alarms on slow and puzzle games.
+- Copies of public notebooks scored 0.32–0.36 against the authors' "best" of 0.39–0.42. Same lesson as entry 52.
+- The model server can take 550–940 s to start (our runs: 389–574 s). One team plays in a degraded mode until it's ready.
+
+### 4. A tool we didn't know about: the GGA Practice Pack
+The Kaggle dataset `teddybrown414/gga-practice-pack` has **14 more open-licence browser games** in 12 genres (2048, Radius Raid, Space Huggers, Canvas TD, Klondike, Canvas Cruiser, PuttLab and others). Each has a score reader in the harness's own format, and they run offline in the official harness. Three of them (bounce_back, pulsegrid, a_dark_room) score 0 for everyone. That leaves **11 usable new games plus our 4 samples**, against the 3 we've been benching on. It can be added to a Kaggle notebook as an input, so nothing needs downloading to the Mac.
+
+### Reading
+- Our tweaks so far all landed inside the noise because the agent's real skill on new games (~0.17) is the same as everyone else's using this design.
+- The top teams are 2–3× better on unseen games. The public hints point to (a) testing on many games, (b) code that reacts fast instead of the model clicking, and (c) small generic modules for whole game types.
+
+**Recommended next step:** add the practice pack to our bench and run ours2 once on all 15 working games (11 practice + 4 samples, scripts off). That's about 2.5 h of GPU. It shows which game types we score 0 on. Then pick one type and build a generic module for it (for example "the coach writes a fast tick program"), and judge it on the games of that type, not on the board.
