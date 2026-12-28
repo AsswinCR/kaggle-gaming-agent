@@ -1674,3 +1674,16 @@ The full design is in `docs/research/shooter_autopilot.md`.
 A model-free genre module needs game-type knowledge (where enemies come from, how the ship moves), and finding the player blind is unsolved. That's more than one generic shooter controller.
 
 **What we keep:** the Mac rig (real agent + scripted model) for checking agent changes without a GPU, the practice pack on the Mac, and the controller counters in ours4.
+
+## Entry 62 — 28 December 2026 — Back on track: one main bet, starting with a diagnosis run
+
+**Check-in on strategy.** Our tweaks to a copied public notebook all landed within the noise or failed (speed, picture size, autopilot), and each was judged on 1 noisy run. On unseen games we're at about 0.17 against about 0.45 for the top. From now on there's **one main bet**: *the coach writes a small program for each game, and that program plays* (the strongest public hint from top teams, and our agent half-does it already). Every change is judged on the 14 practice games × 2 runs before it gets submitted.
+
+**Step 1: diagnosis run** (GGA bench Version 7, "diag: ours2 + counters on 4 fast games", started right away with no queue). Built by `tools/patch_bench.py diag`:
+- **Agent:** ours4 with the autopilot off, which plays exactly like ours2 plus counters.
+- **Games:** radius_raid, zero_volt_x, space_huggers and asteroid_capitalist, 10 min each, with video.
+- **Per game it saves** every coach reply and every controller event (start, stop with the reason, reject with the code) to `/kaggle/working/bench/diag/NN_game.txt`, and one summary line in the log: replies, how many contain controller code, controller calls and errors, stops by reason, MODE live/turns.
+- **Checked on the Mac first** with the scripted-model rig (the logs are written and the summary prints).
+- The other bench notebooks still rebuild byte-for-byte unchanged.
+
+The question it answers: on fast games, does the coach write controllers at all, and when it does, why do they stop?

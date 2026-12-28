@@ -5,6 +5,7 @@
     .venv/bin/python tools/patch_bench.py speed   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_speed_notebook.ipynb
     .venv/bin/python tools/patch_bench.py picture kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_picture_notebook.ipynb
     .venv/bin/python tools/patch_bench.py practice kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_practice_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py diag    kaggle/looks_ours4_notebook.ipynb -> kaggle/bench_diag_notebook.ipynb
 
 Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
 Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
@@ -30,6 +31,9 @@ Coordinates are on a 0-999 grid, so a smaller picture does not change where clic
 The practice bench plays ours2 once on 14 games: the 11 working games of the GGA Practice Pack (Kaggle dataset
 teddybrown414/gga-practice-pack, attached as a 6th input; tools/bench/practice_setup.py adds them, brief only, like
 the hidden games) and the 3 sample games our readers score. It shows which kinds of games ours2 scores 0 on.
+The diag bench plays ours4 with the autopilot OFF (= ours2 + counters) once on the 3 practice games that scored ~0
+(radius_raid, zero_volt_x, space_huggers) and Asteroid, with video, and writes every coach reply and controller
+event per game to /kaggle/working/bench/diag/: how often the coach writes a controller and why it stops.
 """
 from __future__ import annotations
 
@@ -68,7 +72,73 @@ VARIANTS = {
                      rounds=1, video=False, practice=True, configs="""
     'ours2': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix),
 """),
+    'diag': dict(src="kaggle/looks_ours4_notebook.ipynb", out="kaggle/bench_diag_notebook.ipynb", from_="ours4",
+                 games="['radius_raid', 'zero_volt_x', 'space_huggers', 'asteroid_capitalist']",
+                 rounds=1, video=True, practice=True, diag=True, configs="""
+    'ours2': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_AUTOPILOT=False),
+"""),
 }
+
+DIAG = """
+# ADDED BY US: diagnosis bench. Logs, per game, every coach reply, the controller events (start / stop / reject with
+# the code), controller calls and errors, and the change in OURS_STATS: /kaggle/working/bench/diag/NN_game.txt,
+# plus a short summary in the log. ours4 counters: ctl_code (coach controllers started), stop_* (why they stopped).
+import os as _os, collections as _col
+_os.makedirs('/kaggle/working/bench/diag', exist_ok=True)
+DIAG = {'replies': [], 'calls': 0, 'errors': 0, 'n': 0, 'label': None, 'stats0': dict(OURS_STATS), 'agent': None}
+_diag_read0, _diag_call0 = QwenAgent._read_advice, Controller.call
+
+
+def _diag_read(self, out, el, **k):
+    DIAG['replies'].append((round(float(el), 1), out))
+    return _diag_read0(self, out, el, **k)
+
+
+def _diag_call(self, *a, **k):
+    r = _diag_call0(self, *a, **k)
+    DIAG['calls'] += 1
+    DIAG['errors'] += bool(r[1])
+    return r
+
+
+QwenAgent._read_advice, Controller.call = _diag_read, _diag_call
+
+
+def _diag_make():
+    DIAG['agent'] = StartStepAgent()
+    return DIAG['agent']
+
+
+def _diag_dump():
+    if DIAG['label'] is None:
+        return
+    q = getattr(DIAG['agent'], 'gemma', None)
+    ev = list(getattr(q, 'ctl_events', []) or [])
+    d = {k: v - DIAG['stats0'].get(k, 0) for k, v in OURS_STATS.items()
+         if isinstance(v, (int, float)) and v != DIAG['stats0'].get(k, 0)}
+    code = sum('def control' in r for _, r in DIAG['replies'])
+    shooter = sum(bool(re.search(r'(?im)^[ \\t*#]*SHOOTER', r)) for _, r in DIAG['replies'])
+    modes = _col.Counter(re.sub(r'[^a-z]', '', (re.search(r'(?im)^[ \\t*#]*MODE[ \\t*]*:(.*)$', r) or [None, '?'])[1].lower())[:6]
+                         for _, r in DIAG['replies'])
+    stops = _col.Counter(e.split(': ', 1)[-1].split('\\n')[0][:40] for e in ev if e.startswith('stop'))
+    print(f"diag {DIAG['label']}: coach replies {len(DIAG['replies'])}, with controller code {code}, "
+          f"controller calls {DIAG['calls']} (errors {DIAG['errors']}), starts {sum(e.startswith('start') for e in ev)}, "
+          f"rejects {sum(e.startswith('reject') for e in ev)}, stops {dict(stops)}, modes {dict(modes)}, "
+          f"shooter lines {shooter}, stats {d}", flush=True)
+    with open(f"/kaggle/working/bench/diag/{DIAG['n']:02d}_{DIAG['label']}.txt", 'w') as f:
+        f.write(f"stats {d}\\ncontroller calls {DIAG['calls']} errors {DIAG['errors']}\\n\\n== controller events ==\\n")
+        f.write('\\n---\\n'.join(ev))
+        f.write('\\n\\n== coach replies ==\\n')
+        for el, r in DIAG['replies']:
+            f.write(f'\\n--- {el}s ---\\n{r}\\n')
+    DIAG.update(replies=[], calls=0, errors=0, stats0=dict(OURS_STATS), label=None)
+"""
+
+DIAG_APPLY = """    if 'DIAG' in globals():                    # diagnosis bench: write up the game just played
+        _diag_dump()
+        DIAG['n'] += 1
+        DIAG['label'] = f"{BENCH_GAMES[(DIAG['n'] - 1) % len(BENCH_GAMES)]}_{name}"
+"""
 
 SIZED = """
 # ADDED BY US: picture bench. Only the actor's screenshot is resized (the coach builds its pictures while the
@@ -190,10 +260,10 @@ import bench_core
 __PRACTICE__
 _LOOKS_V27 = LooksFix.__bases__[0]           # the v27 Looks class that ours2's LooksFix extends
 BENCH_CONFIGS = {__CONFIGS__}
-__SPEED____SIZED__
+__SPEED____SIZED____DIAG__
 
 def _apply(name):
-    globals().update(BENCH_CONFIGS[name])      # read at run time: Looks() is made fresh for every game
+__DIAG_APPLY__    globals().update(BENCH_CONFIGS[name])      # read at run time: Looks() is made fresh for every game
     if 'ours_use_steer_prompt' in globals():   # ours3: the coach prompt is picked by the flag
         ours_use_steer_prompt(OURS_STEERFIX)
 __SPEED_APPLY__    print(f'config {name}:', {k: getattr(v, '__name__', v) for k, v in BENCH_CONFIGS[name].items()}, flush=True)
@@ -202,7 +272,7 @@ __SPEED_APPLY__    print(f'config {name}:', {k: getattr(v, '__name__', v) for k,
 BENCH_ROWS = bench_core.run_bench(make_agent=__AGENT__, apply_config=_apply, games=BENCH_GAMES,
                                   configs=list(BENCH_CONFIGS), minutes=BENCH_MINUTES, rounds=BENCH_ROUNDS,
                                   harness=harness, out_dir='/kaggle/working/bench', video=BENCH_VIDEO)
-__SPEED_END__print(f'bench done at {time.time() - NOTEBOOK_START_TIME:.0f}s')
+__SPEED_END____DIAG_END__print(f'bench done at {time.time() - NOTEBOOK_START_TIME:.0f}s')
 """
 
 
@@ -242,7 +312,9 @@ def main() -> None:
     sp = v.get('speed', False)
     bench = (BENCH.replace('__CONFIGS__', v['configs']).replace('__SPEED__', SPEED if sp else '')
              .replace('__SPEED_APPLY__', SPEED_APPLY if sp else '')
-             .replace('__AGENT__', 'TimedAgent' if sp else 'StartStepAgent')
+             .replace('__AGENT__', 'TimedAgent' if sp else '_diag_make' if v.get('diag') else 'StartStepAgent')
+             .replace('__DIAG__', DIAG if v.get('diag') else '').replace('__DIAG_APPLY__', DIAG_APPLY if v.get('diag') else '')
+             .replace('__DIAG_END__', '_diag_dump()\n' if v.get('diag') else '')
              .replace('__SPEED_END__', ('_speed_report()\n' + ('_actor_report()\n' if v.get('sized') else '')) if sp else '')
              .replace('__SIZED__', SIZED if v.get('sized') else '')
              .replace('__PRACTICE__', PRACTICE if v.get('practice') else ''))
