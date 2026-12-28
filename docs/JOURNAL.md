@@ -1711,3 +1711,14 @@ All replies said `MODE: live`, there were 0 rejects and 0 program errors, and no
 **Most promising single fix (cheap, safe, generic):** accept a ```python block with `def control` even when the `CODE:` label is missing, and count how often that happens. It can only turn on programs the coach already meant to run. Next after that: tell the coach to keep a working program and only change it when its counters show it's failing (less churn).
 
 **Recommended next step:** build that fix as ours5, check it on the Mac rig (a scripted reply without `CODE:` must start a controller), then judge it properly: 14 practice games × 2 runs (about 5 GPU hours), compared against the entry 57 ours2 numbers plus one more ours2 run.
+
+## Entry 64a — 28 December 2026 — ours5 built, test running
+
+- **ours5** (`tools/patch_looks_ours5.py`) = ours4 with the autopilot off, plus `GGA_CODEFIX` (on by default). A reply with no `CODE:` line that contains `def control` is now read as a controller (the code block holding it). Counted as `code_nolabel`.
+- **Mac check** (scripted coach that writes a ```python controller with no label, on Zero Volt X):
+  - ours5 started it (`ctl_code 1`, `code_nolabel 2`), and the actor was called less because the program played (33 calls vs 59);
+  - ours4 ignored it, as expected.
+- **Kaggle test:** GGA bench Version 8, "ours5 test: 14 games x 2 rounds" (`tools/patch_bench.py ours5`, with the diag logs), started 18:03 with no queue and should finish around 23:00.
+  - The first import dropped all inputs (known glitch); the second import plus re-adding the practice pack fixed it, checked after a reload.
+  - Settings: RTX Pro 6000, internet off, 9h05m of 30h used this week.
+- **How to read it:** ours5 behaves exactly like ours2 except in games where `code_nolabel` > 0, so only those can differ for a reason other than noise. The 2 rounds also show the run-to-run spread.
