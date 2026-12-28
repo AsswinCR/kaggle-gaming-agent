@@ -1595,3 +1595,15 @@ GGA bench Version 6 (bench only, never submitted). It played ours2 once on 11 GG
 **Best target for one generic module: real-time action (shooter/dodger, then platformer).** There are 3 games here near 0 and the sample Asteroid is low too. Shooters and action games are likely common in the hidden set, and the cause is clear (the model is too slow). The idea is a model-free module that reacts every frame: move away from nearby dangers, keep shooting, and aim at the nearest target. Another team measured that reflexes overriding a healthy model cost −0.06 (entry 56), so the module must switch on only for games the coach classifies as real-time shooters, and be judged on radius_raid, zero_volt_x, space_huggers and asteroid_capitalist, not on the board.
 
 **Recommended next step:** design that shooter module and test it on those 4 games (2 rounds) before touching the submission.
+
+## Entry 58 — 28 December 2026 — Design: a shooter autopilot
+
+The full design is in `docs/research/shooter_autopilot.md`.
+
+- **Found in the code:** our agent already lets the coach write a small controller (`CODE:`) that plays every 0.2 s with no model, and the coach is told to use it for shooters. Shooters still score about 0. So the weak spot is the coach writing a working controller blind, not a missing fast path. We don't yet know whether it fails on wrong colours, errors, or never writing CODE.
+- **Plan:** ship our own fixed shooter autopilot. Each tick it finds me (`s.me()`), dodges moving dangers, holds fire and aims at the nearest target. The coach only fills in one line: `SHOOTER: move=… fire=… aim=… player=…`. With no line, nothing changes, which avoids the "reflexes everywhere cost −0.06" trap.
+- **Logging:** controller and autopilot counters per game, so the next run explains itself.
+- **Tests:**
+  1. Mac, free, no model: Asteroid; also the 3 practice shooters if the pack is downloaded to the Mac.
+  2. Kaggle, about 3 h: ours2 vs autopilot on 4 games × 2 rounds. It passes if the mean rises by at least 0.05 and no game drops by more than 0.03.
+  3. A 14-game check for side effects.
