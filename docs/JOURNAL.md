@@ -1687,3 +1687,27 @@ A model-free genre module needs game-type knowledge (where enemies come from, ho
 - The other bench notebooks still rebuild byte-for-byte unchanged.
 
 The question it answers: on fast games, does the coach write controllers at all, and when it does, why do they stop?
+
+## Entry 63 — 28 December 2026 — Diagnosis: the coach does write fast programs, and one silent bug drops them
+
+GGA bench Version 7 ("diag: ours2 + counters on 4 fast games"): finished in 2,834 s, model ready at 334 s, 0 errors, no Traceback. The per-game files (`bench/diag/NN_game.txt`) were read in Kaggle's output viewer, without downloading.
+
+| Game | Score | Coach replies | Programs written | Program play time | What went wrong |
+|---|---|---|---|---|---|
+| radius_raid | 0.043 | 94 | 8 (then "keep" 86 times) | 2895 calls ≈ 579 s of 600 (97%) | Runs almost all game. The program is reasonable (finds ship and foes by colour, keeps to the centre, aims), but the game is hard (raw 1710 vs reference 40000). Stopped twice: frozen screen. |
+| zero_volt_x | 0.144 | 80 | 21 | 2750 calls ≈ 550 s (92%) | Plays most of the game, but the coach **rewrote the program 21 times** (about every 25 s), so it keeps restarting from scratch. |
+| space_huggers | 0.040 | 29 | **28, none ran** | 0 | **Bug:** every reply had a ```python `def control` block but no `CODE:` label above it. The agent only looks for code after `CODE:`, so all 28 programs were silently ignored: no start, no reject, no message to the coach. |
+| asteroid_capitalist | 0.172 | 64 | 11 | 1957 calls ≈ 391 s (65%) | The coach switched its own program off with `CODE: none` 6 times and wrote a new one each time. |
+
+All replies said `MODE: live`, there were 0 rejects and 0 program errors, and no SHOOTER lines (the autopilot was off).
+
+**Answer:**
+- **Yes, on fast games the coach writes programs, and on 3 of 4 games they play 65–97% of the time.** The fast path isn't missing.
+- What breaks:
+  1. A **format bug**: a program without the `CODE:` label is thrown away silently. On Space Huggers that was 100% of them.
+  2. **Churn**: the coach keeps replacing or switching off programs that work, so their memory is lost every 10–30 s.
+  3. **Quality**: when a program does run all game (Radius Raid), it still scores low.
+
+**Most promising single fix (cheap, safe, generic):** accept a ```python block with `def control` even when the `CODE:` label is missing, and count how often that happens. It can only turn on programs the coach already meant to run. Next after that: tell the coach to keep a working program and only change it when its counters show it's failing (less churn).
+
+**Recommended next step:** build that fix as ours5, check it on the Mac rig (a scripted reply without `CODE:` must start a controller), then judge it properly: 14 practice games × 2 runs (about 5 GPU hours), compared against the entry 57 ours2 numbers plus one more ours2 run.
