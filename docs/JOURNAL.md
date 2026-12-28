@@ -1607,3 +1607,17 @@ The full design is in `docs/research/shooter_autopilot.md`.
   1. Mac, free, no model: Asteroid; also the 3 practice shooters if the pack is downloaded to the Mac.
   2. Kaggle, about 3 h: ours2 vs autopilot on 4 games × 2 rounds. It passes if the mean rises by at least 0.05 and no game drops by more than 0.03.
   3. A 14-game check for side effects.
+
+## Entry 59 — 28 December 2026 — Practice pack on the Mac
+
+- Downloaded the GGA Practice Pack (Kaggle dataset, 4.9 MB zip, 383 files) into `data/practice_pack/`. `data/` is not in git.
+- Smoke test: `tools/bench/practice_setup.py` with the real pack, 30 s per game, random keys. All 3 shooters load and their score readers answer:
+  - radius_raid: `menu`;
+  - zero_volt_x: `loading`;
+  - space_huggers: `playing`, raw 100 = the floor.
+  - Random keys score 0: the first two need a click to start, which a random key agent never does.
+- Controls (from the pack's `games.json`), as autopilot lines:
+  - radius_raid: WASD/arrows move, mouse aims, hold left button to fire → `move=wasd fire=mouse aim=mouse`
+  - zero_volt_x: arrows move, Z fires (vertical shoot-'em-up) → `move=arrows fire=z aim=none`
+  - space_huggers: arrows move/jump, Z shoots → `move=arrows fire=z aim=facing`. Its score is 100 × level + kills, with a floor of 100 and a reference of 600. Our 0.044 meant level 1 and 22 kills, so reaching level 2 is worth about +0.2.
+- All three fit the autopilot's menu, so the design needs no new fields.
