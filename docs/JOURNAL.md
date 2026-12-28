@@ -1722,3 +1722,39 @@ All replies said `MODE: live`, there were 0 rejects and 0 program errors, and no
   - The first import dropped all inputs (known glitch); the second import plus re-adding the practice pack fixed it, checked after a reload.
   - Settings: RTX Pro 6000, internet off, 9h05m of 30h used this week.
 - **How to read it:** ours5 behaves exactly like ours2 except in games where `code_nolabel` > 0, so only those can differ for a reason other than noise. The 2 rounds also show the run-to-run spread.
+
+## Entry 64 — 29 December 2026 — ours5 test results (GGA bench Version 8)
+
+- **Run:** 14 practice games × 2 rounds of 10 min, 17,767 s in total. The model was ready at 364 s, every game reported `errors 0`, and the mean over 28 games was **0.246**.
+- **Where the fix acted:** in 1 of 28 games, Space Huggers round 2 (`code_nolabel` 16, meaning 16 programs without the label were started).
+  - That game scored **0.256**, against 0.038 in round 1, 0.044 in the V6 ours2 run and 0.040 in the V7 diagnosis run.
+  - In round 1 the coach labelled its code correctly, so the fix had nothing to do.
+- **Everywhere else** ours5 behaves exactly like ours2, so those differences are noise. The noise is large:
+  - 2048 scored 0.682 vs 0.248;
+  - Black Hole Square scored 0.500 vs 0.167;
+  - the round means were 0.274 vs 0.217.
+
+| Game | ours5 r1 | ours5 r2 | mean | ours2 (V6, 1 run) | fix acted? |
+|---|---|---|---|---|---|
+| g2048 | .682 | .248 | .465 | .398 | no |
+| black_hole_square | .500 | .167 | .333 | .583 | no |
+| radius_raid | .074 | .024 | .049 | .022 | no |
+| zero_volt_x | .016 | .051 | .034 | .058 | no |
+| space_huggers | .038 | .256 | .147 | .044 | **r2 (16)** |
+| elematter | 1.0 | 1.0 | 1.0 | 1.0 | no |
+| canvas_td | .560 | .426 | .493 | .320 | no |
+| progress_knight | .135 | .128 | .132 | .125 | no |
+| klondike | .173 | .115 | .144 | .096 | no |
+| canvas_cruiser | .166 | .280 | .223 | .280 | no |
+| puttlab | .200 | .100 | .150 | .100 | no |
+| off_line | .033 | .068 | .051 | .074 | no |
+| asteroid_capitalist | .252 | .179 | .216 | .144 | no |
+| blarglike | .001 | .001 | .001 | .001 | no |
+| **mean** | .274 | .217 | **.246** | .232 | |
+
+- **Lessons:**
+  1. The fix works and helps when it acts. One Space Huggers game jumped about 6× once its programs ran.
+  2. It acts rarely, because the coach usually does write `CODE:`.
+  3. The 0.246 vs 0.232 gap is well inside the noise. One run per game cannot tell versions apart; even two runs barely can.
+- **Programs ran in** radius_raid, space_huggers, off_line, asteroid and blarglike (1,800–2,950 controller calls per game). Coach programs played most of the time in these shooters, yet they still score low there. The next limit is the quality of the programs, not whether they run.
+- **Verdict:** ours5 is a safe superset of ours2 (identical unless code lacks the label) with one real win. It's a reasonable submission candidate; the user decides.
