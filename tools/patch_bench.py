@@ -4,6 +4,7 @@
     .venv/bin/python tools/patch_bench.py ours3   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_ours3_notebook.ipynb
     .venv/bin/python tools/patch_bench.py speed   kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_speed_notebook.ipynb
     .venv/bin/python tools/patch_bench.py picture kaggle/looks_ours3_notebook.ipynb -> kaggle/bench_picture_notebook.ipynb
+    .venv/bin/python tools/patch_bench.py practice kaggle/looks_ours2_notebook.ipynb -> kaggle/bench_practice_notebook.ipynb
 
 Why: 1 leaderboard submission a day and a run-to-run spread of about 0.02 make small gains unmeasurable.
 Scored runs don't use the weekly GPU quota, so plain "Save Version" runs are free capacity for testing.
@@ -26,6 +27,9 @@ The picture bench (same timing code) shrinks only the ACTOR's screenshot (IMG_SI
 the coach's pictures stay as they are) and times each actor model call with its output length and picture count,
 to see whether a smaller picture brings the actor under ~130 ms. Pad 0.12 s for all, so steps reflect the speed.
 Coordinates are on a 0-999 grid, so a smaller picture does not change where clicks land.
+The practice bench plays ours2 once on 14 games: the 11 working games of the GGA Practice Pack (Kaggle dataset
+teddybrown414/gga-practice-pack, attached as a 6th input; tools/bench/practice_setup.py adds them, brief only, like
+the hidden games) and the 3 sample games our readers score. It shows which kinds of games ours2 scores 0 on.
 """
 from __future__ import annotations
 
@@ -56,6 +60,13 @@ VARIANTS = {
     'side1024': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12, ACTOR_SIDE=1024),
     'side640':  dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12, ACTOR_SIDE=640),
     'side448':  dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix, OURS_STEERFIX=False, ACT_PAD=0.12, ACTOR_SIDE=448),
+"""),
+    'practice': dict(src="kaggle/looks_ours2_notebook.ipynb", out="kaggle/bench_practice_notebook.ipynb", from_="ours2",
+                     games=("['g2048', 'black_hole_square', 'radius_raid', 'zero_volt_x', 'space_huggers', 'elematter',\n"
+                            "               'canvas_td', 'progress_knight', 'klondike', 'canvas_cruiser', 'puttlab',\n"
+                            "               'off_line', 'asteroid_capitalist', 'blarglike']"),
+                     rounds=1, video=False, practice=True, configs="""
+    'ours2': dict(OURS_REPLAN=True, OURS_OBJ_FIX=True, Looks=LooksFix),
 """),
 }
 
@@ -176,7 +187,7 @@ if not _ok:
 import local_readers
 local_readers.install()
 import bench_core
-
+__PRACTICE__
 _LOOKS_V27 = LooksFix.__bases__[0]           # the v27 Looks class that ours2's LooksFix extends
 BENCH_CONFIGS = {__CONFIGS__}
 __SPEED____SIZED__
@@ -192,6 +203,12 @@ BENCH_ROWS = bench_core.run_bench(make_agent=__AGENT__, apply_config=_apply, gam
                                   configs=list(BENCH_CONFIGS), minutes=BENCH_MINUTES, rounds=BENCH_ROUNDS,
                                   harness=harness, out_dir='/kaggle/working/bench', video=BENCH_VIDEO)
 __SPEED_END__print(f'bench done at {time.time() - NOTEBOOK_START_TIME:.0f}s')
+"""
+
+
+PRACTICE = """# ADDED BY US: the GGA Practice Pack's games (see tools/bench/practice_setup.py)
+import practice_setup
+PRACTICE_ROWS = practice_setup.setup(harness, practice_setup.find_pack())
 """
 
 
@@ -227,11 +244,15 @@ def main() -> None:
              .replace('__SPEED_APPLY__', SPEED_APPLY if sp else '')
              .replace('__AGENT__', 'TimedAgent' if sp else 'StartStepAgent')
              .replace('__SPEED_END__', ('_speed_report()\n' + ('_actor_report()\n' if v.get('sized') else '')) if sp else '')
-             .replace('__SIZED__', SIZED if v.get('sized') else ''))
+             .replace('__SIZED__', SIZED if v.get('sized') else '')
+             .replace('__PRACTICE__', PRACTICE if v.get('practice') else ''))
     cells[i] = code_cell(bench)
     cells[i:i] = [code_cell("import os\nos.makedirs('/kaggle/working/bench', exist_ok=True)\n"),
                   code_cell("%%writefile /kaggle/working/bench/bench_core.py\n" + core),
                   code_cell("%%writefile /kaggle/working/bench/local_readers.py\n" + readers)]
+    if v.get('practice'):
+        cells[i + 3:i + 3] = [code_cell("%%writefile /kaggle/working/bench/practice_setup.py\n"
+                                        + (ROOT / "tools/bench/practice_setup.py").read_text())]
 
     # 3. title and settings at the top
     assert cells[0]["cell_type"] == "markdown"
