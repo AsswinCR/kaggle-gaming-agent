@@ -1796,3 +1796,31 @@ We asked a stronger model (Fable) to read the journal and our patch code without
 **What changes:**
 - The leaderboard becomes the judge: one candidate a day against ours2's 0.377. Tonight's ours5 score is the first test of this.
 - Next, with no GPU: compare the Version 8 round 1 and round 2 logs for 2048 and Black Hole Square (0.68 vs 0.25, 0.50 vs 0.17) to see what the agent did differently in its good runs. Build only what that comparison supports.
+
+## Entry 66 — 29 December 2026 — Why the same code scored high once and low once (log comparison)
+
+We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's output viewer. No GPU was used.
+
+**2048 (0.682 vs 0.248):** in both runs a coach program played almost the whole game (2,477 and 2,851 controller calls). The score is the best of many games, because the game restarts after a loss.
+- The good run used a **simple fixed pattern**: Down, Left, Down, Left, Down, Left, Down, Up, never Right. That's the classic corner strategy. It played many games with bests of 1,372 to 5,460.
+- The bad run used a **"smarter" program** that guessed whether the board had moved (from `s.moving()`) and switched keys, including Up and Right. Its best over the whole game was 1,988.
+- **Reading:** the gap comes from *which program the coach happened to write*, plus luck in the best-of-many. Nothing compared the two programs by score.
+
+**Black Hole Square (0.500 vs 0.167):** no programs ran in either game; the model solved the puzzles itself.
+- The good run solved puzzle 1 in under a minute and reached 6 puzzles.
+- The bad run took about 2.5 minutes on puzzle 1, then 2–3 minutes each on "The wait" and "The push", and reached 2.
+- **Reading:** the gap is luck in the model's puzzle reasoning. We found no bug.
+
+**Found by accident — Zero Volt X run 1 (0.016):** the game sat paused on a tutorial popup for about 7 minutes. 81 of 86 coach replies describe a frozen screen.
+- The game's code (practice pack `client.js`) shows the popup says **"Press S to balance energy."** The model read the pixel-font **S** as **5** and asked for "5" in every reply.
+- One reply did include `tap s` in a list of keys, but in live mode the coach's ACT isn't run directly, so it probably never happened.
+
+**How often is a game stuck like that?** We counted the coach replies whose SCREEN line says frozen, stuck, static or paused, in all 28 logs.
+- **Clear case: 1 game of 28** (Zero Volt X run 1, 81 of 86 replies).
+- Partial cases: Progress Knight run 1 (32 of 61, an idle game where a still screen is normal, and its score was the same as run 2) and Canvas Cruiser run 1 (11 of 36).
+- Everything else: 0–12 frozen replies.
+
+**What this means:**
+- The swings in 2048 and Black Hole Square come from *which plan the model happens to pick*. Neither is a crash, a dropped program or a wrong setting.
+- The only clue pointing at something buildable is 2048: two programs of very different quality, and nothing measured which one scored better. That fits idea #1 from the brainstorm (score each program and keep the best), but it rests on **one game**. Per the rule from entry 65, it's not yet enough to build on.
+- "Stuck on a popup for minutes" happened in 1 of 28 games (about 4%), below the bar for a fix by itself.
