@@ -18,7 +18,7 @@ Competition page: https://www.kaggle.com/competitions/generalist-gaming-agent
 | **Entry and team merger deadline** | 22 February 2027 |
 | **Final submission deadline** | 1 March 2027 (11:59 PM UTC) |
 | **Team size** | Up to 5 |
-| **Submissions** | 5 per day, 2 final selections |
+| **Submissions** | 1 per day since about 22 Dec 2026 (5 per day before), 2 final selections |
 | **Participation so far** | 5,210 entrants, 1,129 teams, 6,251 submissions |
 | **Rules status** | Already accepted on this Kaggle account |
 
@@ -179,7 +179,7 @@ Most of the field between ranks 20 and 50 sits around 0.35 to 0.37, which is rou
 ## Key rules
 
 - One Kaggle account per person; teams of up to 5; mergers allowed until 22 February 2027.
-- 5 submissions per day; 2 final submissions.
+- 1 submission per day (it was 5 per day until about 22 Dec 2026); 2 final submissions.
 - No private sharing of code or data outside your team. Sharing publicly on the Kaggle forum or notebooks is fine.
 - External data and models are allowed if publicly available at no cost to all participants, or reasonably priced.
 - No hand labelling or human prediction of the test data.
