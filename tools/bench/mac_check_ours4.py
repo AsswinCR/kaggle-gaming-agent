@@ -11,6 +11,8 @@ No GPU and no model: the agent cell of looks_ours4_notebook.ipynb runs as is, bu
 So 'fire' = start the game and hold fire, never dodge (a model-free baseline), and 'ap' = the same plus the autopilot.
 Config 'nolabel' (with AP_NOTEBOOK=kaggle/looks_ours5_notebook.ipynb): the coach writes a controller in a ```python
 block without the CODE: label; ours5 must run it (stats code_nolabel, ctl_code), ours4 must not.
+Config 'churn' (with AP_NOTEBOOK=kaggle/looks_ours6_notebook.ipynb): the coach sends a different controller in every
+reply; ours6 must hold most of them (code_held) and start a new one only every 30 s or more, ours5 starts each one.
 Needs the practice pack in data/practice_pack (journal entry 59). Writes to runs/bench_mac_ours4 (not in git).
 """
 import json
@@ -50,6 +52,9 @@ def coach_reply():
     if CURRENT["config"] == "nolabel" and not menu:      # ours5 check: a controller with no CODE: label
         lines.remove("CODE: none")
         lines += ["```python", "def control(s):", f"    return '{fire}'", "```"]
+    if CURRENT["config"] == "churn" and not menu:        # ours6 check: a different controller in every reply
+        lines.remove("CODE: none")
+        lines += ["CODE:", "def control(s):", f"    s.mem['v'] = {CURRENT['coach_calls']}", f"    return '{fire}'"]
     return "\n".join(lines)
 
 

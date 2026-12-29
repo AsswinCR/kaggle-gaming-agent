@@ -1857,3 +1857,25 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - The common pattern is **churn**: 2 of every 3 programs are replaced within 20 s, before anyone could tell whether they work. It happens in 13 of the 16 program games (Space Huggers run 1: 26 short swaps; Off Line run 2: 21; Radius Raid: 13–15; Blarglike run 1: 14).
 - Churn passes the "count first" rule from entry 65: it's common. What we *don't* know is whether it hurts. Space Huggers run 2 had 11 short swaps and still scored 0.256.
 - The next step would be a small "keep a running program at least ~30 s unless it errors or the screen changes" rule, plus fixing the prompt example to include `CODE:`. Then judge it on the leaderboard, which entry 65 showed is precise to about ±0.002, against ours2's 0.377.
+
+## Entry 68 — 29 December 2026 — ours6 built: correct examples, and a program plays at least 30 s
+
+**One more check before building.** Entry 67 measured programs from one start to the next, so a "quick swap" might have replaced a program that had already stopped. Re-counted from the controller events: of the programs replaced within 20 s, **85 were still running** and only 10 had stopped first. So the churn is real.
+
+**ours6** (`tools/patch_looks_ours6.py`) = ours5 plus two flags, both on by default:
+- **`GGA_EXFIX`: the examples show the label.** *Both* example programs in v27's coach instructions start with `def control(s):` and no `CODE:` line: the one in `CTL_COACH` and the looks one in `_LOOK_EX`. They now show `CODE:` above the code. That's 1 example in the plain instructions and 2 in the looks version, where ours5 had none.
+- **`GGA_KEEPMIN`: a running program plays at least 30 s.** A new program does not replace a *running* one that started less than 30 s ago.
+  - A program that has stopped (frozen screen, scene change, errors, `CODE: none`, DONE) is replaced at once, as before.
+  - The coach's instructions say so, and its CONTROLLER line notes when a newer program was held back.
+  - Counted as `code_held`.
+
+**Mac checks** (real agent code, scripted coach):
+- Churn test: the coach sends a different program in every reply for 1.5 min. ours6 started 3 (about one every 30 s) and held 10; ours5 started all 13.
+- With both flags off, all five coach instruction texts are identical to ours5's.
+- The ours5 missing-label test still passes inside ours6.
+- All 21 code cells parse.
+
+**Honest expectations:**
+- Nobody knows yet whether churn costs points. Entry 67 shows it's common, not that it hurts.
+- A 30 s minimum could also hurt, by keeping a bad program running 30 s longer.
+- The leaderboard decides: it's precise to about ±0.002 (entry 65), and ours2 sits at 0.377. ours5's score (due tonight) comes first, since ours6 contains it.
