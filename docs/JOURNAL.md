@@ -1824,3 +1824,36 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - The swings in 2048 and Black Hole Square come from *which plan the model happens to pick*. Neither is a crash, a dropped program or a wrong setting.
 - The only clue pointing at something buildable is 2048: two programs of very different quality, and nothing measured which one scored better. That fits idea #1 from the brainstorm (score each program and keep the best), but it rests on **one game**. Per the rule from entry 65, it's not yet enough to build on.
 - "Stuck on a popup for minutes" happened in 1 of 28 games (about 4%), below the bar for a fix by itself.
+
+## Entry 67 — 29 December 2026 — Counting program swaps in all 28 logs
+
+**Question:** how often did the coach replace a running program with a worse one?
+
+**Method:**
+- For each of the 16 games where the coach wrote 2 or more programs, we read every program start and every coach SCORE line from the Version 8 logs, in the Kaggle output viewer with no GPU.
+- Progress means the best score seen so far, taking the "best" number when the coach gives one, else the first number.
+- For each swap (program A replaced by program B), we compared points per second while A ran against while B ran:
+  - "Worse" means B gained less than half of A's rate.
+  - "Better" means B gained more than double.
+  - "Short" means one of the two programs ran less than 20 s.
+- Caveats:
+  - The SCORE line is the model's own reading of the screen.
+  - In best-of games like 2048, later programs look worse because beating your best gets harder.
+  - The viewer cuts files at about 100 KB, so 11 swaps had no score data.
+
+**Result: 184 swaps.**
+
+| What happened | Swaps | Share |
+|---|---|---|
+| Replaced within 20 s (too short to judge) | 125 | 68% |
+| Score didn't move under either program | 32 | 17% |
+| No score data (file cut off) | 11 | 6% |
+| Swapped for a worse one | 8 | 4% |
+| Swapped for a better one | 5 | 3% |
+| About the same | 3 | 2% |
+
+**Reading:**
+- "Swapped for a worse program" is **rare and a coin flip**: 8 worse against 5 better, in only 16 swaps that could be judged. Idea #1 (score each program and keep the best) has little to act on as framed. **Not building it.**
+- The common pattern is **churn**: 2 of every 3 programs are replaced within 20 s, before anyone could tell whether they work. It happens in 13 of the 16 program games (Space Huggers run 1: 26 short swaps; Off Line run 2: 21; Radius Raid: 13–15; Blarglike run 1: 14).
+- Churn passes the "count first" rule from entry 65: it's common. What we *don't* know is whether it hurts. Space Huggers run 2 had 11 short swaps and still scored 0.256.
+- The next step would be a small "keep a running program at least ~30 s unless it errors or the screen changes" rule, plus fixing the prompt example to include `CODE:`. Then judge it on the leaderboard, which entry 65 showed is precise to about ±0.002, against ours2's 0.377.
