@@ -1726,7 +1726,7 @@ All replies said `MODE: live`, there were 0 rejects and 0 program errors, and no
 ## Entry 64 — 29 December 2026 — ours5 test results (GGA bench Version 8)
 
 - **Run:** 14 practice games × 2 rounds of 10 min, 17,767 s in total. The model was ready at 364 s, every game reported `errors 0`, and the mean over 28 games was **0.246**.
-- **Where the fix acted:** in 1 of 28 games, Space Huggers round 2 (`code_nolabel` 16, meaning 16 programs without the label were started).
+- **Where the fix acted** (see the correction in entry 65): in 1 of 28 games, Space Huggers round 2 (`code_nolabel` 16, meaning 16 programs without the label were started).
   - That game scored **0.256**, against 0.038 in round 1, 0.044 in the V6 ours2 run and 0.040 in the V7 diagnosis run.
   - In round 1 the coach labelled its code correctly, so the fix had nothing to do.
 - **Everywhere else** ours5 behaves exactly like ours2, so those differences are noise. The noise is large:
@@ -1765,3 +1765,34 @@ All replies said `MODE: live`, there were 0 rejects and 0 program errors, and no
 - The test save (Version 1) took about 4 minutes. Its log shows the ours1 and ours2 fixes on, `ours4: shooter autopilot False` and `ours5: code without CODE: label True`. The agent loaded and `submission.parquet` was written, with no errors.
 - Submitted `submission.parquet` from the output page as "looks + ours5 … (run 1)". Exactly one new entry shows "Notebook Running".
 - The score should arrive in about 6–7 hours. Compare it with ours2 (0.377 / 0.376). Expect a difference inside the noise (SD about 0.02) unless the hidden games often hit the missing-label case.
+
+## Entry 65 — 29 December 2026 — An outside review of the whole project (Fable)
+
+We asked a stronger model (Fable) to read the journal and our patch code without being told our conclusions, and to look for mistakes. Its claims were then checked against the files. Here is what held up.
+
+**Confirmed, and important:**
+1. **The leaderboard is far more precise than we thought.**
+   - Identical code submitted twice scored 0.374 / 0.372 (looks) and 0.377 / 0.376 (ours2), a gap of only 0.001–0.002. All five v27-family runs sit within 0.006.
+   - The "SD about 0.02" we kept quoting is goodpjw's spread across *different versions*, not the spread of one version.
+   - So one daily submission is a sharp test on the hidden games, much sharper than our 5-hour practice bench.
+2. **The practice bench is too noisy to judge small changes.**
+   - One 14-game round mean moves by about ±0.03 (0.274 vs 0.217 for the same code). Most of that comes from 2048 and Black Hole Square.
+   - Version 8 also had no ours2 arm in the same run.
+   - From now on, use the bench to check that things work and to count mechanisms, not to judge scores.
+3. **Entry 64 overclaimed.**
+   - In Space Huggers round 1, the coach's labelled programs *did* run (30 starts, 1,996 controller calls) and the game scored 0.038. Round 2 scored 0.256, which is one level-up in a game scored as 100 × level + kills.
+   - So the jump can't be credited to the fix. Also, `code_nolabel` counts replies, not starts.
+   - Correct verdict: ours5 is **harmless, but its benefit is unproven**.
+4. **Likely root cause of the missing label:** v27's own example in the coach prompt (`_LOOK_EX`) shows `OBJECTS: …` followed directly by `def control(s):` with no `CODE:` line. The coach copies the example. Adding the label to the example is the direct cure.
+5. **Process trap: we build first and count later.** Examples are the start step (already in the base), the steering fix (8 of 13,800 calls), the autopilot (built before the diagnosis) and the codefix (acted in 1 of 28 games).
+   - **New rule:** no patch until existing logs show the case happens in a meaningful share of games, plus an estimate of the points at stake.
+
+**Smaller points, to check later:**
+- With no `CODE:` line, a prose mention of "def control" now produces a "rejected" note to the coach.
+- `OURS_OBJ_FIX` names like `enemy1` may not match `s.all('enemy')`. Not checked.
+- docs/COMPETITION.md still says 5 submissions a day; the real limit is 1.
+- Kaggle dropping inputs on import keeps happening; we need a checklist.
+
+**What changes:**
+- The leaderboard becomes the judge: one candidate a day against ours2's 0.377. Tonight's ours5 score is the first test of this.
+- Next, with no GPU: compare the Version 8 round 1 and round 2 logs for 2048 and Black Hole Square (0.68 vs 0.25, 0.50 vs 0.17) to see what the agent did differently in its good runs. Build only what that comparison supports.
