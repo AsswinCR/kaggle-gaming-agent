@@ -1758,3 +1758,10 @@ All replies said `MODE: live`, there were 0 rejects and 0 program errors, and no
   3. The 0.246 vs 0.232 gap is well inside the noise. One run per game cannot tell versions apart; even two runs barely can.
 - **Programs ran in** radius_raid, space_huggers, off_line, asteroid and blarglike (1,800–2,950 controller calls per game). Coach programs played most of the time in these shooters, yet they still score low there. The next limit is the quality of the programs, not whether they run.
 - **Verdict:** ours5 is a safe superset of ours2 (identical unless code lacks the label) with one real win. It's a reasonable submission candidate; the user decides.
+
+**Update: ours5 submitted (29 Dec).**
+- Made "GGA looks + ours5" with Copy & edit of ours2, then imported `kaggle/looks_ours5_notebook.ipynb`.
+- All 5 inputs survived. Checked after a reload: RTX Pro 6000, internet off.
+- The test save (Version 1) took about 4 minutes. Its log shows the ours1 and ours2 fixes on, `ours4: shooter autopilot False` and `ours5: code without CODE: label True`. The agent loaded and `submission.parquet` was written, with no errors.
+- Submitted `submission.parquet` from the output page as "looks + ours5 … (run 1)". Exactly one new entry shows "Notebook Running".
+- The score should arrive in about 6–7 hours. Compare it with ours2 (0.377 / 0.376). Expect a difference inside the noise (SD about 0.02) unless the hidden games often hit the missing-label case.
