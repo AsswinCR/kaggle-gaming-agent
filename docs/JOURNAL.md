@@ -1879,3 +1879,8 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Nobody knows yet whether churn costs points. Entry 67 shows it's common, not that it hurts.
 - A 30 s minimum could also hurt, by keeping a bad program running 30 s longer.
 - The leaderboard decides: it's precise to about ±0.002 (entry 65), and ours2 sits at 0.377. ours5's score (due tonight) comes first, since ours6 contains it.
+
+**Update: ours6 is on Kaggle, ready to submit.**
+- Made "GGA looks + ours6" with Copy & edit of ours5, then imported the file. All 5 inputs survived; checked after a reload: RTX Pro 6000, internet off.
+- The test save (Version 1) took about 4 minutes. Its log shows the ours1, ours2, ours4 (autopilot off) and ours5 lines, plus `ours6: examples show CODE: True | keep a running controller True 30.0 s`. The agent loaded and `submission.parquet` was written, with no errors.
+- It will be submitted after the daily limit resets (30 Dec, about 5:43am), as the user asked.
