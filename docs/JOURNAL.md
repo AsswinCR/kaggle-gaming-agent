@@ -1884,3 +1884,9 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Made "GGA looks + ours6" with Copy & edit of ours5, then imported the file. All 5 inputs survived; checked after a reload: RTX Pro 6000, internet off.
 - The test save (Version 1) took about 4 minutes. Its log shows the ours1, ours2, ours4 (autopilot off) and ours5 lines, plus `ours6: examples show CODE: True | keep a running controller True 30.0 s`. The agent loaded and `submission.parquet` was written, with no errors.
 - It will be submitted after the daily limit resets (30 Dec, about 5:43am), as the user asked.
+
+**Update (30 Dec): ours5 scored 0.378.**
+- ours2 scored 0.377 and 0.376, ours1 0.371, plain looks 0.374 and 0.372.
+- Runs of the same code repeat within about ±0.002 (entry 65), so 0.378 is **the same as ours2, within noise**. It is not a real gain.
+- That fits entry 64's numbers: the missing-label fix mattered in one game (Space Huggers) in one bench run.
+- ours5 didn't hurt either. ours6 (which contains it) goes in this morning as planned.
