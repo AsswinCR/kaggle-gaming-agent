@@ -1918,3 +1918,8 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Flag defaults: autopilot 0, missing-label fix 1, example fix 1, hold 0.
 - Coach instructions: the `CODE:` example appears exactly as in ours6 (1× in the plain versions, 2× in the looks versions), and the 30 s sentence appears 0 times (ours6: 1× each).
 - Churn test (1.5 min, a different program in every reply): 13 programs started and none held, the same as ours5. ours6 started 3 and held 10.
+
+**Update: ours7 is on Kaggle, ready to submit.**
+- Made "GGA looks + ours7" with Copy & edit of ours6, then imported the file. The first import dropped all inputs; a second import brought back all 5. Checked after a reload: RTX Pro 6000, internet off.
+- The test save (Version 1, "ours7: example fix only, 30 s hold off") ran in 33 s. The log shows `ours6: examples show CODE: True | keep a running controller False` and the ours7 line. The agent loaded and `submission.parquet` was written, with no errors.
+- It will be submitted after the daily limit resets (31 Dec, about 5:43am), as the user asked.
