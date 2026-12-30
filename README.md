@@ -47,11 +47,11 @@ The private board, which decides the final ranking, has no sample games at all. 
 
 The current agent extends a public Kaggle design (see [Acknowledgements](#acknowledgements)). It has three parts that run at different speeds:
 
-| Part | What it does | How often |
+| Part | What it does | Runs every |
 |---|---|---|
-| **Actor** | Qwen3.8-Flash-Next (4-bit, served with SGLang on an RTX Pro 6000) looks at the newest frame and picks the next key press or click. | about every 0.25 s |
-| **Coach** | The same model, thinking longer in the background. It describes the screen, keeps notes on what works, names the objects to track, and writes a small Python controller. | every 6–15 s |
-| **Controller** | The coach's `def control(s)` program. It runs on every decision tick using objects found by a fast colour-and-shape tracker ("looks"), so it reacts faster than any model call. | every 0.2 s |
+| **Actor** | Qwen3.8-Flash-Next (4-bit, served with SGLang on an RTX Pro 6000) looks at the newest frame and picks the next key press or click. | ~0.25 s |
+| **Coach** | The same model, thinking longer in the background. It describes the screen, keeps notes on what works, names the objects to track, and writes a small Python controller. | 6–15 s |
+| **Controller** | The coach's `def control(s)` program. It runs on every decision tick using objects found by a fast colour-and-shape tracker ("looks"), so it reacts faster than any model call. | 0.2 s |
 
 The four sample games are played by public scripted solvers. All the work in this project goes into the unseen games.
 
