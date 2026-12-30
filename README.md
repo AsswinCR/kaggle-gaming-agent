@@ -1,55 +1,132 @@
-# Teaching an AI to play games it has never seen
+# Generalist Gaming Agent
+
+[![Kaggle competition](https://img.shields.io/badge/Kaggle-Generalist%20Gaming%20Agent-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/competitions/generalist-gaming-agent)
+![Best public score](https://img.shields.io/badge/best%20public%20score-0.378-3fb950)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Status](https://img.shields.io/badge/status-active-e3a53a)
+
+An agent that plays browser games it has never seen, built for Kaggle's [Generalist Gaming Agent](https://www.kaggle.com/competitions/generalist-gaming-agent) competition. It gets only the screen pixels and a short note about the controls. It must play each of 32 games for 10 minutes, fully offline, on a single GPU.
+
+This repository holds our code, our tests and a detailed [learning journal](docs/JOURNAL.md) that records every experiment, including the ones that failed.
 
 ![32 games: 4 to practise on and 28 hidden](docs/media/hero.svg)
 
-You can open a game you've never played, press a few keys, and work it out. AI is still surprisingly bad at that.
+## Contents
 
-This repo follows our attempt at Kaggle's [Generalist Gaming Agent](https://www.kaggle.com/competitions/generalist-gaming-agent) competition: **one agent, 32 browser games, 10 minutes each**. It sees only the screen and a short note about the controls. We're here to learn, so the mistakes are written down too.
+- [Results](#results)
+- [How the agent works](#how-the-agent-works)
+- [How we test](#how-we-test)
+- [Key findings](#key-findings)
+- [Roadmap](#roadmap)
+- [Repository layout](#repository-layout)
+- [Getting started](#getting-started)
+- [Acknowledgements](#acknowledgements)
 
-## Watch it learn
+## Results
 
-**Asteroid Capitalist.** Agent 1 never finds the Play button. Agent 2 reads "Click Play to start" and goes hunting.
+![Public scores of our submissions](docs/media/history.svg)
 
-![Agent 1 stuck on the menu while agent 2 flies and shoots enemy ships](docs/media/asteroid.gif)
+| | |
+|---|---|
+| Best public score | **0.378** (ours5, 29 Dec 2026) |
+| Leaderboard position | about rank 1,000 of 3,600+ teams (late Dec 2026) |
+| Estimated score on unseen games | about **0.17** (top team: about 0.45) |
+| Next | ours7, scheduled for 31 Dec 2026 |
 
-**Off Line.** Both agents crash quickly. Only agent 2 knows to press Space and try again.
+**How to read the score.** Each game is scored from 0 (doing nothing) to 1 (a human baseline). The public board averages 16 games, 4 of which are sample games that everyone plays with ready-made scripts scoring about 1.0. So:
 
-![Agent 1 stays on the game-over screen while agent 2 restarts and plays again](docs/media/offline.gif)
+```
+public score ≈ 0.25 + 0.75 × (average score on unseen games)
+```
 
-<sub>Real recordings at double speed. Neither agent uses an AI model yet, and their moves are random.</sub>
+The private board, which decides the final ranking, has no sample games at all. **The score on unseen games is the number that matters.** Moving the public score from 0.378 to 0.40 means raising it from about 0.17 to 0.20.
 
-## Where we are
+## How the agent works
 
-![Agent 2 reaches 7.1, 2.5 and 0.1 percent of human level](docs/media/scores.svg)
+![How the current agent plays](docs/media/architecture.svg)
 
-There's a long way to go, which is the fun part.
+The current agent extends a public Kaggle design (see [Acknowledgements](#acknowledgements)). It has three parts that run at different speeds:
 
-| Agent | Its one new idea | Status |
+| Part | What it does | How often |
 |---|---|---|
-| [1. Random keys](agents/first_agent.py) | Press things and see what happens | Done |
-| [2. Reads the instructions](agents/brief_agent.py) | Find the start and restart keys in the game's own text | Done |
-| [3. Sees and remembers](agents/vision_agent.py) | A vision model that is shown what its last few actions did | Built, first test waiting for a GPU |
-| [3, with motion](agents/vision_agent.py) | Also show a screenshot from a moment earlier, so it can see what is moving | Built, not yet run with a real model |
+| **Actor** | Qwen3.8-Flash-Next (4-bit, served with SGLang on an RTX Pro 6000) looks at the newest frame and picks the next key press or click. | about every 0.25 s |
+| **Coach** | The same model, thinking longer in the background. It describes the screen, keeps notes on what works, names the objects to track, and writes a small Python controller. | every 6–15 s |
+| **Controller** | The coach's `def control(s)` program. It runs on every decision tick using objects found by a fast colour-and-shape tracker ("looks"), so it reacts faster than any model call. | every 0.2 s |
 
-## Why this is hard
+The four sample games are played by public scripted solvers. All the work in this project goes into the unseen games.
 
-![While the agent makes one decision, the game runs 25 frames](docs/media/clock.svg)
+### Our changes
 
-A bigger model sees more but reacts later. Most of the challenge is balancing the two.
+Each change is a small patch script in [`tools/`](tools/), behind an on/off switch, applied to the public base notebook:
 
-## Three things that surprised us
+| Version | Change | Public score |
+|---|---|---|
+| Base | Public "looks" notebook (goodpjw2008, v27), unchanged | 0.374 / 0.372 |
+| ours1 | Ask the coach again right after a scene change, and a parser fix for object names | 0.371 |
+| ours2 | Sturdier object tracker: finds an object again by shape when its colour changes | 0.377 / 0.376 |
+| ours3 | Release held keys when a controller reaches its target | tested only, no difference |
+| ours4 | Model-free shooter autopilot | switched off, lost to "hold fire" in tests |
+| ours5 | Run coach programs that are missing the `CODE:` label | **0.378** |
+| ours6 | Example programs show the label, and a running program is kept for 30 s | 0.351 (hurt) |
+| ours7 | ours5 + the example fix only, to find which ours6 change hurt | pending |
 
-1. **Starting the game was the biggest win.** Finding the Play button took Asteroid Capitalist from 0 to between 340 and 460 points, with moves that were still random.
-2. **"The screen stopped moving" doesn't mean game over.** Our check took three attempts, and it still raises false alarms.
-3. **Our agent's memory was wrong at first.** It was told that pressing Space "changed nothing", when Space had started the game. Screenshots are taken just before an action takes effect, so every result was matched to the wrong action.
+## How we test
 
-The full story is in the **[learning journal](docs/JOURNAL.md)**.
+The public board allows **one submission a day**, so changes are screened before they're submitted:
 
-## Try it yourself
+1. **Mac harness**: [`tools/play.py`](tools/play.py) runs an agent in a real browser with the official game files. [`tools/bench/mac_check_ours4.py`](tools/bench/mac_check_ours4.py) runs the real agent code with a scripted stand-in for the model. These checks catch bugs without a GPU.
+2. **Practice bench on Kaggle's GPU**: [`tools/patch_bench.py`](tools/patch_bench.py) turns any agent notebook into a test notebook. It plays 14 games for 10 minutes each (11 open-licence games from the [GGA Practice Pack](https://www.kaggle.com/datasets/teddybrown414/gga-practice-pack) plus 3 sample games) and writes per-game scores and decision logs.
+3. **Leaderboard**: the final judge. Two runs of the same code have agreed within 0.002 for us, though other teams report larger swings.
 
-You need a Mac or Linux machine, [uv](https://docs.astral.sh/uv/), and a Kaggle account that has joined the competition.
+A 14-game bench round still varies by about ±0.03, so the bench is used to catch breakage and understand mechanisms, not to rank close versions.
 
-1. Download the [competition data](https://www.kaggle.com/competitions/generalist-gaming-agent/data) and unzip it into `data/`. We can't include it here, because the rules don't allow sharing it with non-participants.
+## Key findings
+
+1. **Sample-game scripts make up a quarter of the public score.** Without them our first agents scored 0.10–0.15. The real contest is the unseen games.
+2. **Model speed is the hard limit.** One model call takes about as long as the game's 0.2 s decision interval. Coach-written programs avoid this, because code reacts on every tick.
+3. **A public notebook's title score is a best-of-many.** Copies of notebooks titled 0.41–0.43 scored 0.32–0.39, for us and for other teams.
+4. **Simple fixed strategies can beat clever ones.** On 2048, a fixed "Down, Left" cycle scored 0.68; the coach's own "smart" program scored 0.25.
+5. **Limiting the coach can backfire.** Keeping each program running for at least 30 s cut the score by 0.027.
+6. **Count a problem before fixing it.** The logs showed which failures were common (programs replaced within 20 s: 68%) and which were rare (a clear stuck game: 1 of 28).
+
+Details and evidence for each are in the [journal](docs/JOURNAL.md).
+
+## Roadmap
+
+- [x] Own baseline agents (random, instruction-reading, Gemma vision)
+- [x] Move to the Qwen actor-plus-coach design and measure public baselines
+- [x] Practice bench on 14 games with per-game logs
+- [ ] ours7: isolate the change that hurt ours6
+- [ ] Genre recipes: give the coach proven starting strategies for common game types (puzzles, shooters, idle games, one-button flyers), tested against ours5 on the bench
+- [ ] Choose two final submissions before the deadline
+
+**Key dates:** entry and team merger deadline 22 Feb 2027; final submission deadline 1 Mar 2027.
+
+## Repository layout
+
+```
+agents/          our own agents (random, brief-reading, Gemma vision) and helpers
+docs/
+  JOURNAL.md     every experiment, result and lesson, in order
+  COMPETITION.md rules, scoring, limits and deadlines
+  research/      design notes (start step, shooter autopilot, Blarglike)
+  media/         README diagrams and recordings
+kaggle/          notebooks for the early Gemma agents
+tools/
+  patch_looks_ours*.py   our changes, applied to the public base notebook
+  patch_bench.py         builds the practice-bench notebook
+  bench/                 Mac checks and bench helpers
+  play.py                run an agent locally in a real browser
+  make_diagrams.py       draws the diagrams on this page
+```
+
+Notebooks built from other people's code (the public base and our patched copies) are generated locally and kept out of git. The competition data is not included, because the rules don't allow sharing it.
+
+## Getting started
+
+**Requirements:** macOS or Linux, [uv](https://docs.astral.sh/uv/), and a Kaggle account that has joined the competition.
+
+1. Download the [competition data](https://www.kaggle.com/competitions/generalist-gaming-agent/data) and unzip it into `data/`.
 2. Install the tools:
 
    ```bash
@@ -64,18 +141,36 @@ You need a Mac or Linux machine, [uv](https://docs.astral.sh/uv/), and a Kaggle 
    .venv/bin/python tools/play.py --game asteroid_capitalist --agent agents/brief_agent.py --show
    ```
 
-The score, a video and a log of every decision are saved in `runs/`.
+   The score, a video and a log of every decision are saved in `runs/`.
 
-## Find your way around
+**Building the competition notebook:**
 
-| Path | What's there |
+1. Save goodpjw2008's public notebook (version 27) as `kaggle/looks_v27_notebook.ipynb`.
+2. Apply our changes:
+
+   ```bash
+   .venv/bin/python tools/patch_looks_ours5.py
+   ```
+
+3. Import `kaggle/looks_ours5_notebook.ipynb` into a Kaggle notebook with the same inputs as the original, an RTX Pro 6000 GPU and internet off. Then save a version and submit its `submission.parquet`.
+
+## Project history
+
+The first agents used no model at all. They taught us that just getting a game started is a big win:
+
+| Asteroid Capitalist | Off Line |
 |---|---|
-| [docs/JOURNAL.md](docs/JOURNAL.md) | What we tried, what broke and what we learned |
-| [docs/COMPETITION.md](docs/COMPETITION.md) | Rules, scoring, prizes and deadlines |
-| [agents/](agents/) | The agents |
-| [tools/](tools/) | Play, score and compare agents, and make the pictures on this page |
-| [kaggle/](kaggle/) | The notebooks that test agent 3 on Kaggle's GPU |
+| ![Agent 1 stuck on the menu while agent 2 flies and shoots](docs/media/asteroid.gif) | ![Agent 2 restarts after a crash while agent 1 stays on the game-over screen](docs/media/offline.gif) |
+| Agent 2 reads "Click Play to start" and finds the button. | Agent 2 knows to press Space and try again. |
 
-## Credits
+The full story, from the first random agent to the current version, is in the [journal](docs/JOURNAL.md).
 
-The games belong to their creators and come from the competition's dataset. Agent 3 builds on the host's [Gemma 4 starter notebook](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0).
+## Acknowledgements
+
+- **Base agent:** goodpjw2008's "GGA | Many Versions, No Clear Gain" notebook (version 27, Apache 2.0), which builds on ozertuu's "GGA Agent" and "SGLang Cache Builder" notebooks and the work of many others in the community.
+- **Sample-game scripts:** huikang's public solvers.
+- **Practice games:** the GGA Practice Pack by teddybrown414.
+- **Early agents:** the host's [Gemma 4 starter notebook](https://www.kaggle.com/code/martynaplomecka/gga-starter-gemma-4-31b-on-transformers) (Apache 2.0).
+- **Games:** all games belong to their creators and come from the competition's dataset.
+
+This is an independent entry and is not affiliated with Kaggle or the competition host.

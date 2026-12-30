@@ -71,7 +71,67 @@ def scores():
         f"@keyframes b{{0%{{transform:scaleX(0)}}25%,100%{{transform:scaleX(1)}}}}.b{{transform-origin:{x0}px 0;animation:b 6s ease-out infinite}}", "".join(body))
 
 
+def history():
+    # public leaderboard scores of our submissions, in order (mean where there were 2 runs); journal entries 16-69
+    rows = [("Gemma 4 vision agent (ours)", .102, DIM), ("Gemma + start step", .108, DIM),
+            ("Gemma + several moves per reply", .086, DIM), ("Qwen stack, no sample scripts", .148, BLUE),
+            ("Gemma + sample-game scripts", .323, DIM), ("Qwen + sample scripts (public v22)", .351, BLUE),
+            ("+ score tracker (2 runs)", .352, GREEN), ("Looks base (public v27, 2 runs)", .373, BLUE),
+            ("ours1: re-plan on scene change", .371, GREEN), ("ours2: sturdier object tracker (2 runs)", .3765, GREEN),
+            ("ours5: run unlabelled coach code", .378, GREEN), ("ours6: + 30 s program hold", .351, AMBER)]
+    x0, full, top, step, vmax = 330, 420, 92, 24, .45
+    X = lambda v: x0 + v / vmax * full
+    body = ['<text x="36" y="44" font-size="20" font-weight="700">Public leaderboard, submission by submission</text>',
+            '<text x="36" y="68" font-size="14" class="dim">Grey: own Gemma agents. Blue: public baselines we measured. '
+            'Green: our changes. Amber: a change that hurt.</text>']
+    for t in (0, .1, .2, .3, .4):
+        body.append(f'<line x1="{X(t):.1f}" y1="{top-8}" x2="{X(t):.1f}" y2="{top + len(rows)*step}" stroke="{PANEL}"/>'
+                    f'<text x="{X(t):.1f}" y="{top + len(rows)*step + 18}" font-size="12" class="dim" text-anchor="middle">{t:.1f}</text>')
+    for i, (name, v, c) in enumerate(rows):
+        y = top + i * step
+        body.append(f'<text x="{x0-12}" y="{y+13}" font-size="13" text-anchor="end">{name}</text>'
+                    f'<rect x="{x0}" y="{y+2}" width="{v / vmax * full:.1f}" height="14" rx="3" fill="{c}"/>'
+                    f'<text x="{X(v)+8:.1f}" y="{y+14}" font-size="12">{v:.3f}</text>')
+    body.append(f'<line x1="{X(.4):.1f}" y1="{top-8}" x2="{X(.4):.1f}" y2="{top + len(rows)*step}" stroke="{AMBER}" stroke-dasharray="4 4"/>'
+                f'<text x="{X(.4):.1f}" y="{top + len(rows)*step + 36}" font-size="12" text-anchor="middle" style="fill:{AMBER}">next target</text>')
+    svg("history.svg", 850, top + len(rows) * step + 52,
+        "Public scores of our submissions, from 0.102 for the first Gemma agent to 0.378 for ours5; ours6 fell to 0.351",
+        "", "".join(body))
+
+
+def architecture():
+    def box(x, y, w, h, title, sub, c):
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{PANEL}" stroke="{c}" stroke-width="2"/>'
+                f'<text x="{x + w/2}" y="{y + h/2 - 4}" font-size="15" font-weight="700" text-anchor="middle">{title}</text>'
+                f'<text x="{x + w/2}" y="{y + h/2 + 16}" font-size="12" class="dim" text-anchor="middle">{sub}</text>')
+
+    def arrow(x1, y1, x2, y2, both=False):
+        b = ' marker-start="url(#h)"' if both else ''
+        return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{DIM}" stroke-width="1.6" marker-end="url(#h)"{b}/>'
+
+    def label(x, y, t, anchor="middle"):
+        return f'<text x="{x}" y="{y}" font-size="12" class="dim" text-anchor="{anchor}">{t}</text>'
+
+    body = [f'<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            f'<path d="M0 0L10 5L0 10z" fill="{DIM}"/></marker></defs>',
+            '<text x="36" y="40" font-size="20" font-weight="700">How the current agent plays</text>',
+            box(36, 130, 150, 80, "Browser game", "20 fps, pixels only", INK),
+            box(300, 70, 250, 70, "Actor", "Qwen3.8-Flash-Next, ~0.25 s per move", BLUE),
+            box(300, 200, 250, 70, "Controller", "coach-written Python, every 0.2 s", GREEN),
+            box(640, 135, 180, 70, "Coach", "same model, every 6-15 s", AMBER),
+            arrow(190, 150, 296, 108, both=True), arrow(190, 192, 296, 234, both=True),
+            label(243, 167, "frames in,"), label(243, 183, "actions out"),
+            arrow(638, 158, 554, 110), label(606, 120, "plan", "start"),
+            arrow(638, 184, 554, 232), label(576, 262, "code + objects to track", "start"),
+            f'<path d="M111 130 V60 H730 V133" fill="none" stroke="{DIM}" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#h)"/>'
+            '<text x="420" y="54" font-size="12" class="dim" text-anchor="middle">screenshot + history</text>']
+    svg("architecture.svg", 850, 300,
+        "The game sends frames to a fast actor model and a coach-written controller, which send back keys and mouse "
+        "actions; a slower coach reads screenshots and writes the plan, the objects to track and the controller code",
+        "", "".join(body))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    hero(), clock(), scores()
+    hero(), clock(), scores(), history(), architecture()
     print("drew", ", ".join(p.name for p in sorted(OUT.glob("*.svg"))))
