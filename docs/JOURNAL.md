@@ -1902,3 +1902,19 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - The 30 s hold is the likelier cause, since it keeps a bad program playing longer. That was entry 68's stated risk.
 - Lesson: entry 67 showed churn is common, not that it costs points. "Fixing" it cost about 0.03.
 - ours5 (0.378) stays our best.
+
+## Entry 69 — 30 December 2026 — ours7 built: undo the 30 s hold, keep the example fix
+
+**Why.** ours6 scored 0.351, against ours5's 0.378. ours6 made two changes, so we split them. ours7 keeps only the example fix (the coach's example programs show `CODE:`), and the 30 s hold is off.
+
+**What it tells us:**
+- If ours7 scores about 0.378 or better, the example fix is harmless and **the 30 s hold caused the drop**.
+- If ours7 also scores about 0.35, the example fix is what hurt. A plausible way: coach replies that copy the label may now start more programs.
+
+**What changed** (`tools/patch_looks_ours7.py`): it is ours6's code with one default flipped. `GGA_KEEPMIN` now defaults to `0`, and a print line was added. That's 2 lines different from ours6 in the agent cell.
+
+**Mac checks:**
+- All 21 code cells parse.
+- Flag defaults: autopilot 0, missing-label fix 1, example fix 1, hold 0.
+- Coach instructions: the `CODE:` example appears exactly as in ours6 (1× in the plain versions, 2× in the looks versions), and the 30 s sentence appears 0 times (ours6: 1× each).
+- Churn test (1.5 min, a different program in every reply): 13 programs started and none held, the same as ours5. ours6 started 3 and held 10.
