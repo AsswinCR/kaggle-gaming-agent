@@ -4,6 +4,7 @@
 ![Best public score](https://img.shields.io/badge/best%20public%20score-0.378-3fb950)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Status](https://img.shields.io/badge/status-active-e3a53a)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 An agent that plays browser games it has never seen, built for Kaggle's [Generalist Gaming Agent](https://www.kaggle.com/competitions/generalist-gaming-agent) competition. It gets only the screen pixels and a short note about the controls. It must play each of 32 games for 10 minutes, fully offline, on a single GPU.
 
@@ -21,6 +22,7 @@ This repository holds our code, our tests and a detailed [learning journal](docs
 - [Repository layout](#repository-layout)
 - [Getting started](#getting-started)
 - [Acknowledgements](#acknowledgements)
+- [License](#license)
 
 ## Results
 
@@ -174,3 +176,9 @@ The full story, from the first random agent to the current version, is in the [j
 - **Games:** all games belong to their creators and come from the competition's dataset.
 
 This is an independent entry and is not affiliated with Kaggle or the competition host.
+
+## License
+
+Our code and docs are released under the [MIT License](LICENSE).
+
+The parts we build on keep their own licences. The base agent notebook is Apache 2.0, and the games belong to their creators. Neither is stored in this repository: our patch scripts read your own downloaded copy of the base notebook and change it.

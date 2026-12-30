@@ -1923,3 +1923,7 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Made "GGA looks + ours7" with Copy & edit of ours6, then imported the file. The first import dropped all inputs; a second import brought back all 5. Checked after a reload: RTX Pro 6000, internet off.
 - The test save (Version 1, "ours7: example fix only, 30 s hold off") ran in 33 s. The log shows `ours6: examples show CODE: True | keep a running controller False` and the ours7 line. The agent loaded and `submission.parquet` was written, with no errors.
 - It will be submitted after the daily limit resets (31 Dec, about 5:43am), as the user asked.
+
+**Update: the repo now has an MIT licence.**
+- Added `LICENSE` (MIT, "kaggle-gaming-agent contributors"), a licence badge and a License section in the README.
+- Why MIT: the competition rules say winning solutions must be released under MIT, so we use it from the start. The base notebook (Apache 2.0) and the games are not in the repo, so their licences are untouched.
