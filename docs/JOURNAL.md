@@ -1890,3 +1890,6 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Runs of the same code repeat within about ±0.002 (entry 65), so 0.378 is **the same as ours2, within noise**. It is not a real gain.
 - That fits entry 64's numbers: the missing-label fix mattered in one game (Space Huggers) in one bench run.
 - ours5 didn't hurt either. ours6 (which contains it) goes in this morning as planned.
+
+**Update (30 Dec): ours6 submitted** at about 6:00am IST, as approved the day before. The dialog showed GGA looks + ours6, the ours6 version and submission.parquet, with 1 submission remaining.
+- The submissions page shows exactly one new "GGA looks + ours6" entry, "Notebook Running". Its score is due in about 6–7 hours; the comparison is with ours5 (0.378) and ours2 (0.377/0.376).
