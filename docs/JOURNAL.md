@@ -1893,3 +1893,12 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 
 **Update (30 Dec): ours6 submitted** at about 6:00am IST, as approved the day before. The dialog showed GGA looks + ours6, the ours6 version and submission.parquet, with 1 submission remaining.
 - The submissions page shows exactly one new "GGA looks + ours6" entry, "Notebook Running". Its score is due in about 6–7 hours; the comparison is with ours5 (0.378) and ours2 (0.377/0.376).
+
+**Update (30 Dec): ours6 scored 0.351, clearly worse.**
+- That's 0.027 below ours5 (0.378) and ours2 (0.377/0.376). Same-code repeats differ by only about 0.002, so this is a real drop, not noise.
+- ours6 changed two things at once, so we can't yet tell which one hurt:
+  - the examples now show `CODE:`;
+  - a running program is kept for 30 s.
+- The 30 s hold is the likelier cause, since it keeps a bad program playing longer. That was entry 68's stated risk.
+- Lesson: entry 67 showed churn is common, not that it costs points. "Fixing" it cost about 0.03.
+- ours5 (0.378) stays our best.
