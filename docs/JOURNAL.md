@@ -1973,3 +1973,26 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - So **both ours6 changes hurt**, about equally. The example fix alone (the coach's example programs show `CODE:`) cost about 0.014, and the 30 s hold cost about 0.013 more.
 - Lesson: even a "harmless" wording change in the coach's prompt moves the hidden score by more than 0.01. ours8 is also a prompt change, so it gets the same treatment: the leaderboard judges it against ours5.
 - Next: switch the example fix off in ours8 (`GGA_EXFIX` default `0`), so ours8 = ours5 + the recipes only.
+
+## Entry 71 — 31 December 2026 — Playbooks: model-free programs for whole game types
+
+**Why change course.** Eight changes to the model agent all landed between 0.351 and 0.378. On unseen games we're at about 0.17 and the leader at about 0.45, a different kind of agent. The 28th-place team's "model-free pilot" for one-button flyers scored 0.97 where their model scored 0. So now we write expert programs ("playbooks") for common game types ourselves and test them on the Mac. They need no model, so the Mac scores them exactly, with no GPU and no daily limit.
+
+**Key fact found:** a hidden game comes with its description and controls text, but no genre label (`gga/protocol.py`: `game_id, title and genre for the published sample games only`). Descriptions like "Vertical shoot-'em-up … Z or W fires" are enough to pick a playbook and its keys **from the text alone**, without changing the coach's prompt. Prompt edits cost us 0.014 twice.
+
+**Built:**
+- `tools/bench/mac_playbook.py GAME PLAYBOOK [minutes]` runs a playbook inside the real agent code (scripted coach and actor, no model). Each run gets its own copy of the game assets, so several can run at once.
+- `tools/playbooks/shooter.py`:
+  - Reads the fire key, the move keys, whether the mouse aims, the scroll direction and other action keys from the brief.
+  - Keeps firing, drifts across the enemies' path and changes direction every 1.5 s.
+  - Aims at a moving target (mouse-aim games) and taps the other action keys every 3 s.
+
+**First results (Mac, raw points):**
+
+| Game | Minutes | Actor alone | Shooter playbook | Model agent on Kaggle (10 min) |
+|---|---|---|---|---|
+| Zero Volt X | 10 | 300 (0.015) | **2,905 (0.145)** | 0.016–0.144, mean about 0.07 |
+| Radius Raid | 3 | 260 | 585 (aim at nearest), 370 (aim from own ship), 320 (spray) | 0.02–0.07 |
+| Asteroid (sample) | 3 | 1,180 | 1,300 (aim from own ship), 1,190 (spray), 1,020 (aim at nearest) | 0.14–0.25 |
+
+The aim results differ by game and may be noise (Radius Raid is random). 10-minute runs are next.
