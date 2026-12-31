@@ -1927,3 +1927,6 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 **Update: the repo now has an MIT licence.**
 - Added `LICENSE` (MIT, "kaggle-gaming-agent contributors"), a licence badge and a License section in the README.
 - Why MIT: the competition rules say winning solutions must be released under MIT, so we use it from the start. The base notebook (Apache 2.0) and the games are not in the repo, so their licences are untouched.
+
+**Update: ours7 submitted (31 Dec, 5:44AM IST).**
+- Submitted Version 1 ("ours7: example fix only, 30 s hold off"), file `submission.parquet`. The submissions page shows one new "GGA looks + ours7" entry, "Notebook Running". The score should come in about 7 hours.
