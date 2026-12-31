@@ -13,8 +13,48 @@ import math
 import os
 import re
 
-AIM = os.environ.get("PB_AIM", "nearest")   # test switch: nearest | sweep
+import numpy as np
+
+AIM = os.environ.get("PB_AIM", "colour")   # test switch: me | nearest | sweep | colour
 MOVE = {"arrows": ("ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"), "wasd": ("a", "d", "w", "s")}
+
+
+def targets(s, cell=8, min_px=3):
+    """Coloured things on screen (enemies are usually coloured; the player, shots and stars usually white or grey),
+    leaving out pixels that have not changed for 5 s (HUD). [(x, y, pixels)] on the 0-999 grid, biggest first."""
+    img = np.asarray(s._cur, dtype=np.int16)
+    hi, lo = img.max(-1), img.min(-1)
+    mask = (hi - lo > 80) & (hi > 90)
+    st = getattr(s, "_static", None)
+    if st is not None and st.shape == mask.shape:
+        mask &= ~st
+    H, W = mask.shape
+    gh, gw = H // cell, W // cell
+    if gh == 0 or gw == 0:
+        return []
+    g = mask[:gh * cell, :gw * cell].reshape(gh, cell, gw, cell).sum((1, 3))
+    on = g >= min_px
+    seen = np.zeros_like(on)
+    out = []
+    for i, j in zip(*np.nonzero(on)):
+        if seen[i, j]:
+            continue
+        stack, cells = [(i, j)], []
+        seen[i, j] = True
+        while stack:
+            a, b = stack.pop()
+            cells.append((a, b))
+            for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                c, d = a + da, b + db
+                if 0 <= c < gh and 0 <= d < gw and on[c, d] and not seen[c, d]:
+                    seen[c, d] = True
+                    stack.append((c, d))
+        w = sum(int(g[a, b]) for a, b in cells)
+        y = sum((a + 0.5) * int(g[a, b]) for a, b in cells) / w * cell
+        x = sum((b + 0.5) * int(g[a, b]) for a, b in cells) / w * cell
+        out.append((x * 1000.0 / W, y * 1000.0 / H, w))
+    out.sort(key=lambda o: -o[2])
+    return out[:20]
 
 
 def parse(brief):
@@ -76,7 +116,17 @@ def make(brief):
             keys.append(cfg["fire"])
         if cfg["aim"] or cfg["fire"] == "Mouse":
             tx, ty = m.get("aim", (500, 300))
-            if cfg["aim"] and AIM == "sweep":             # spray: the pointer circles the centre, one turn in 2 s
+            if cfg["aim"] and AIM == "colour":           # aim at the coloured thing nearest our ship; back away
+                p = s.me()
+                cx, cy = (p.x, p.y) if p is not None else (500, 500)
+                tg = [o for o in targets(s) if (o[0] - cx) ** 2 + (o[1] - cy) ** 2 > 400]
+                if tg:
+                    x, y, _ = min(tg, key=lambda o: (o[0] - cx) ** 2 + (o[1] - cy) ** 2)
+                    tx, ty = int(x), int(y)
+                    m["aim"] = (tx, ty)
+                    if (x - cx) ** 2 + (y - cy) ** 2 < 250 ** 2:
+                        keys[0] = (left if x > cx else right) if abs(x - cx) > abs(y - cy) else (up if y > cy else down)
+            elif cfg["aim"] and AIM == "sweep":             # spray: the pointer circles the centre, one turn in 2 s
                 a = t * math.pi
                 tx, ty = int(500 + 300 * math.cos(a)), int(500 + 300 * math.sin(a))
             elif cfg["aim"]:

@@ -1996,3 +1996,25 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 | Asteroid (sample) | 3 | 1,180 | 1,300 (aim from own ship), 1,190 (spray), 1,020 (aim at nearest) | 0.14–0.25 |
 
 The aim results differ by game and may be noise (Radius Raid is random). 10-minute runs are next.
+
+## Entry 72 — 31 December 2026 — Better aim, the 2048 playbook, and ours9
+
+**Shooter aim, 10-minute runs on the Mac:**
+
+| Game | Aim at moving thing nearest centre | Aim from own ship | Aim at nearest **coloured** thing + back away | Model agent on Kaggle |
+|---|---|---|---|---|
+| Asteroid | 0.236 | 0.253 | **0.278** | ~0.19 |
+| Radius Raid | 0.034 | 0.034 | **0.036** | ~0.04 |
+| Zero Volt X | **0.145** (no aiming in this game) | | | ~0.07 |
+
+- In Radius Raid the camera follows the ship, so the whole starfield "moves" and the first version aimed at stars and its own shots. Enemies are usually coloured, while the player, shots and stars are usually white or grey. So `targets()` finds coloured blobs that aren't part of the fixed HUD.
+- Colour aiming is now the default.
+- **Space Huggers (run-and-gun platformer): 0.006** with the shooter playbook, against 0.04–0.26 for the model. Platformers must not get it.
+
+**Merge playbook (2048):** corner cycle plus Right-then-Left when the board is stuck. 0.373 in both 10-minute runs (the Mac game is deterministic), against the model agent's 0.25–0.68 (mean about 0.44). Not clearly better, so **not shipped**. It stays in `tools/playbooks/merge.py` for later.
+
+**ours9** (`tools/patch_looks_ours9.py`) = ours5 (our best, 0.378) + the shooter playbook. **No prompt is changed**; the 4 coach prompts are byte-identical to ours5's.
+- `pick_playbook(description, controls)` reads only the brief. On all 18 games we have, it picks `shooter` for Zero Volt X, Radius Raid and Asteroid, and none for the other 15, including the platformer, puzzles, cards, racing, tower defence and strategy.
+- When a playbook is chosen, every coach reply that isn't about a menu starts, renews or resumes it. Menus, game-over and frozen screens go to the model as before.
+- Games with no playbook play exactly as in ours5.
+- **Bug found by the Mac check and fixed:** the coach's `CODE: none` stopped the playbook in every reply (27 restarts in 3 min; Zero Volt X 300 points). Now `CODE: none` leaves it running, and a playbook the coach's own code replaced is put back with its memory. Zero Volt X then made 1,675 points in 3 min with 1 start.
