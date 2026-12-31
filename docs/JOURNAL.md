@@ -2031,3 +2031,8 @@ The aim results differ by game and may be noise (Radius Raid is random). 10-minu
 - Asteroid and Radius Raid swing a lot between runs (Asteroid 1,020–1,600 points across 6 runs), so only Zero Volt X is a clear win so far. On the other two the playbook is at least as good as the model.
 - **Honest size of the gain:** if the 12 hidden public games hold 2–3 shooters and each gains about 0.05–0.1, the hidden mean rises by about 0.01–0.02, which is +0.01–0.015 public. That's not 0.40 by itself. Getting there needs more playbooks that clearly beat the model.
 - Why ours9 is still the right next submission: games with no playbook play **exactly** as in ours5 (prompts identical, code path untouched). So any change from 0.378 comes from the shooter games in the hidden set. It's a clean test of the whole playbook idea on games we've never seen.
+
+**Update: ours9 is on Kaggle, ready to submit.**
+- Made "GGA looks + ours9" with Copy & edit of ours8, and renamed it *before* importing; the rename kept the inputs this time. The first import gave "Internal error" and dropped them; a second import restored all 5. Checked after a reload: RTX Pro 6000, internet off, pinned environment.
+- The test save (Version 1, "ours9: ours5 + shooter playbook") ran in 29 s. The log shows the ours1, ours2, ours4 (autopilot False) and ours5 lines, then `ours9: playbooks True ['shooter']`, then "Loaded agent" and the `submission.parquet` placeholder, with no errors.
+- It replaces ours8 as the next submission (after the daily reset, 1 Jan).
