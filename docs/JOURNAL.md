@@ -2018,3 +2018,16 @@ The aim results differ by game and may be noise (Radius Raid is random). 10-minu
 - When a playbook is chosen, every coach reply that isn't about a menu starts, renews or resumes it. Menus, game-over and frozen screens go to the model as before.
 - Games with no playbook play exactly as in ours5.
 - **Bug found by the Mac check and fixed:** the coach's `CODE: none` stopped the playbook in every reply (27 restarts in 3 min; Zero Volt X 300 points). Now `CODE: none` leaves it running, and a playbook the coach's own code replaced is put back with its memory. Zero Volt X then made 1,675 points in 3 min with 1 start.
+
+**ours9 end to end on the Mac** (real agent cell, scripted coach that says `CODE: none` every reply, 10 min):
+
+| Game | ours9 | Standalone playbook runner | Model agent on Kaggle |
+|---|---|---|---|
+| Zero Volt X | 1,675 points in 3 min | 0.145 (10 min) | ~0.07 |
+| Radius Raid | **0.069** | 0.036 | ~0.04 |
+| Asteroid | 0.188 | 0.236–0.278 | ~0.19 |
+
+- The playbook started once per game and was never stopped by the coach.
+- Asteroid and Radius Raid swing a lot between runs (Asteroid 1,020–1,600 points across 6 runs), so only Zero Volt X is a clear win so far. On the other two the playbook is at least as good as the model.
+- **Honest size of the gain:** if the 12 hidden public games hold 2–3 shooters and each gains about 0.05–0.1, the hidden mean rises by about 0.01–0.02, which is +0.01–0.015 public. That's not 0.40 by itself. Getting there needs more playbooks that clearly beat the model.
+- Why ours9 is still the right next submission: games with no playbook play **exactly** as in ours5 (prompts identical, code path untouched). So any change from 0.378 comes from the shooter games in the hidden set. It's a clean test of the whole playbook idea on games we've never seen.
