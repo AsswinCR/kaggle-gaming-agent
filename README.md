@@ -70,9 +70,8 @@ Each change is a small patch script in [`tools/`](tools/), behind an on/off swit
 | ours4 | Model-free shooter autopilot | switched off, lost to "hold fire" in tests |
 | ours5 | Run coach programs that are missing the `CODE:` label | **0.378** |
 | ours6 | Example programs show the label, and a running program is kept for 30 s | 0.351 (hurt) |
-| ours7 | ours6 without the 30 s hold (finds which change hurt) | running |
+| ours7 | ours5 + the example fix only, to find which ours6 change hurt | running |
 | ours8 | ours7 plus two simple ready-made programs in the coach's prompt (2048-like puzzles, shooters) | built, not submitted |
-| ours7 | ours5 + the example fix only, to find which ours6 change hurt | pending |
 
 ## How we test
 
