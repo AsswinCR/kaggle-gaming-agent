@@ -70,6 +70,8 @@ Each change is a small patch script in [`tools/`](tools/), behind an on/off swit
 | ours4 | Model-free shooter autopilot | switched off, lost to "hold fire" in tests |
 | ours5 | Run coach programs that are missing the `CODE:` label | **0.378** |
 | ours6 | Example programs show the label, and a running program is kept for 30 s | 0.351 (hurt) |
+| ours7 | ours6 without the 30 s hold (finds which change hurt) | running |
+| ours8 | ours7 plus two simple ready-made programs in the coach's prompt (2048-like puzzles, shooters) | built, not submitted |
 | ours7 | ours5 + the example fix only, to find which ours6 change hurt | pending |
 
 ## How we test
@@ -99,7 +101,7 @@ Details and evidence for each are in the [journal](docs/JOURNAL.md).
 - [x] Move to the Qwen actor-plus-coach design and measure public baselines
 - [x] Practice bench on 14 games with per-game logs
 - [ ] ours7: isolate the change that hurt ours6
-- [ ] Genre recipes: give the coach proven starting strategies for common game types (puzzles, shooters, idle games, one-button flyers), tested against ours5 on the bench
+- [x] ours8: simple ready-made programs for 2048-like puzzles and shooters (built; judged on the leaderboard next)
 - [ ] Choose two final submissions before the deadline
 
 **Key dates:** entry and team merger deadline 22 Feb 2027; final submission deadline 1 Mar 2027.

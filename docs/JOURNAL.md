@@ -1930,3 +1930,35 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 
 **Update: ours7 submitted (31 Dec, 5:44AM IST).**
 - Submitted Version 1 ("ours7: example fix only, 30 s hold off"), file `submission.parquet`. The submissions page shows one new "GGA looks + ours7" entry, "Notebook Running". The score should come in about 7 hours.
+
+## Entry 70 — 31 December 2026 — ours8 built: simple ready-made programs in the coach's prompt
+
+**Idea.** Two of our own tests point the same way: **simple fixed programs beat clever ones.**
+- 2048 (entry 66): the coach's fixed corner cycle (Down, Left, …, Up, never Right) scored 0.682. A "smart" program that guessed from the screen scored 0.248.
+- Asteroid Capitalist (entry 61): "hold fire, aim one way" scored 0.200. Our dodge-and-aim autopilot scored 0.172, even when it knew the ship's true position.
+
+**Checked first:** the coach's prompt *already* lists tactics for each kind of game in words (clickers, tower defence, 2048, shooters, …). So adding more words would change nothing. What's new in ours8 is **copyable code**.
+
+**What ours8 changes** (`tools/patch_looks_ours8.py`, flag `GGA_RECIPES`, on by default; everything else is ours7):
+- The controller part of the coach's prompt now says: start with the plainest program that keeps playing, and add one rule only when the score shows it's stuck.
+- Two ready-made programs follow:
+  1. **2048-like puzzles:** the exact corner cycle from the good 2048 run.
+  2. **Shooters:** hold fire all the time and drift slowly up and down (or left and right).
+- The prompt grows by about 800 characters (about 200 tokens).
+
+**Checks on the Mac:**
+- The agent cell differs from ours7 in 6 added lines, and all cells parse.
+- The recipe text appears exactly once in all 4 coach prompts, before the `CODE: keep` line.
+- With `GGA_RECIPES=0` the 4 prompts are identical to ours7's.
+- Both programs compile with the agent's own controller checker. The shooter one sends valid `hold Space+ArrowUp` / `hold Space+ArrowDown` commands.
+- New Mac rig config `recipe` (`tools/bench/mac_check_ours4.py`): a scripted coach sends the 2048 program from ours8's own prompt once, then `CODE: keep`.
+  - On 2048 for 1.5 min it ran (`ctl_code 1`) and scored **0.084**, against **0.047** for the actor alone.
+  - Its 9 "frozen screen" stops were game overs: the scripted coach never restarts the game, and the real one does.
+  - A variant that taps Right after 4 still calls scored the same (0.079 vs 0.084 over 3 min), so we kept the plain cycle that the evidence supports.
+
+**Not known yet:** whether the real coach copies these programs, and whether they help on the hidden games. The leaderboard judges that (repeats agree within about ±0.002).
+
+**Plan:**
+- Wait for ours7's score.
+- If ours7 is about 0.378 or better, submit ours8 as built.
+- If ours7 is about 0.35, set `GGA_EXFIX` to off in ours8 first, so the only change from ours5 is the recipes.

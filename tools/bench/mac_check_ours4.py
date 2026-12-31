@@ -13,6 +13,8 @@ Config 'nolabel' (with AP_NOTEBOOK=kaggle/looks_ours5_notebook.ipynb): the coach
 block without the CODE: label; ours5 must run it (stats code_nolabel, ctl_code), ours4 must not.
 Config 'churn' (with AP_NOTEBOOK=kaggle/looks_ours6_notebook.ipynb): the coach sends a different controller in every
 reply; ours6 must hold most of them (code_held) and start a new one only every 30 s or more, ours5 starts each one.
+Config 'recipe' (with AP_NOTEBOOK=kaggle/looks_ours8_notebook.ipynb, game g2048): the coach sends the 2048 program
+from ours8's prompt once, then CODE: keep; compare with 'fire' (the actor alone).
 Needs the practice pack in data/practice_pack (journal entry 59). Writes to runs/bench_mac_ours4 (not in git).
 """
 import json
@@ -38,6 +40,7 @@ GAMES = {
     "zero_volt_x": ("click 500 500; tap Space", "hold z", "SHOOTER: move=arrows fire=z aim=up"),
     "space_huggers": ("hold z", "hold z", "SHOOTER: move=arrows fire=z aim=facing"),
     "asteroid_capitalist": ("click 500 625", "hold Mouse 700 500", "SHOOTER: move=wasd fire=mouse aim=mouse"),
+    "g2048": ("tap ArrowDown", "tap ArrowLeft", ""),
 }
 CURRENT = {"game": None, "config": None, "coach_calls": 0, "actor_calls": 0}
 
@@ -55,7 +58,17 @@ def coach_reply():
     if CURRENT["config"] == "churn" and not menu:        # ours6 check: a different controller in every reply
         lines.remove("CODE: none")
         lines += ["CODE:", "def control(s):", f"    s.mem['v'] = {CURRENT['coach_calls']}", f"    return '{fire}'"]
+    if CURRENT["config"] == "recipe" and not menu:       # ours8 check: the coach copies the prompt's 2048 recipe
+        lines.remove("CODE: none")
+        if CURRENT.get("recipe_sent"):
+            lines.append("CODE: keep")
+        else:
+            lines += ["CODE:", RECIPE_2048]
+            CURRENT["recipe_sent"] = True
     return "\n".join(lines)
+
+
+RECIPE_2048 = ""   # set in main() from the notebook's own CTL_COACH (config 'recipe')
 
 
 class FakeCoach:
@@ -137,6 +150,10 @@ def main():
     practice_setup.setup(DATA, DATA / "practice_pack", games=[g for g in games if g in practice_setup.WORKING],
                          twin=ROOT / "runs/practice_twin")
     ns = load_agent()
+    global RECIPE_2048
+    if "recipe" in configs:
+        import re
+        RECIPE_2048 = re.search(r"never Right\):\nCODE:\n(def control\(s\):\n(?:    .*\n)+)", ns["CTL_COACH"]).group(1).rstrip()
     if os.environ.get("GGA_AP_ORACLE") == "1":
         add_oracle(ns)
     out = ROOT / "runs/bench_mac_ours4"
@@ -144,7 +161,7 @@ def main():
     for r in range(rounds):
         for g in games:
             for c in configs:
-                CURRENT.update(game=g, config=c, coach_calls=0, actor_calls=0)
+                CURRENT.update(game=g, config=c, coach_calls=0, actor_calls=0, recipe_sent=False)
                 before = dict(ns["OURS_STATS"])
                 row = bench_core.run_bench(make_agent=ns["QwenAgent"], apply_config=lambda c: None, games=[g],
                                            configs=[c], minutes=minutes, rounds=1, harness=DATA, out_dir=out,
