@@ -1962,3 +1962,8 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Wait for ours7's score.
 - If ours7 is about 0.378 or better, submit ours8 as built.
 - If ours7 is about 0.35, set `GGA_EXFIX` to off in ours8 first, so the only change from ours5 is the recipes.
+
+**Update: ours8 is on Kaggle, ready to submit.**
+- Made "GGA looks + ours8" with Copy & edit of ours7, then imported the file. The rename dropped all inputs (known glitch); a second import brought back all 5. Checked after a reload: RTX Pro 6000, internet off.
+- The test save (Version 1, "ours8: recipes (2048 cycle, hold fire)") waited about 25 min in the GPU queue, then ran in 34 s. The log shows `ours8: recipes in the coach prompt True` after the ours1–ours7 lines. The agent loaded and `submission.parquet` was written, with no errors.
+- It will be submitted after the daily limit resets (1 Jan), once ours7's score decides whether `GGA_EXFIX` stays on.
