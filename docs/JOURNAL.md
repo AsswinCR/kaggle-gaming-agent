@@ -1967,3 +1967,9 @@ We read the Version 8 per-game logs (`bench/diag/NN_game_ours5.txt`) in Kaggle's
 - Made "GGA looks + ours8" with Copy & edit of ours7, then imported the file. The rename dropped all inputs (known glitch); a second import brought back all 5. Checked after a reload: RTX Pro 6000, internet off.
 - The test save (Version 1, "ours8: recipes (2048 cycle, hold fire)") waited about 25 min in the GPU queue, then ran in 34 s. The log shows `ours8: recipes in the coach prompt True` after the ours1–ours7 lines. The agent loaded and `submission.parquet` was written, with no errors.
 - It will be submitted after the daily limit resets (1 Jan), once ours7's score decides whether `GGA_EXFIX` stays on.
+
+**Update: ours7 scored 0.364.**
+- In between: ours5 0.378, ours7 0.364, ours6 0.351. Identical code repeats agree within about 0.002, so both gaps are real.
+- So **both ours6 changes hurt**, about equally. The example fix alone (the coach's example programs show `CODE:`) cost about 0.014, and the 30 s hold cost about 0.013 more.
+- Lesson: even a "harmless" wording change in the coach's prompt moves the hidden score by more than 0.01. ours8 is also a prompt change, so it gets the same treatment: the leaderboard judges it against ours5.
+- Next: switch the example fix off in ours8 (`GGA_EXFIX` default `0`), so ours8 = ours5 + the recipes only.
