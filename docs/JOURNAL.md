@@ -2096,3 +2096,8 @@ Repel looks better on Radius Raid (+0.02) and worse on Asteroid (−0.05). The r
 **3. ours10** (`tools/patch_looks_ours10.py`) = ours9 + the wider pick. Only 10 lines differ from ours9, and it compiles. End-to-end on the Mac with the real agent cell: it prints `ours10: wider shooter pick True`, the playbook starts (pb_start 1), with 0 errors. Zero Volt X got 720 points in 3 minutes against 1,675 for ours9 earlier. Since the commands are identical, that is run-to-run noise.
 
 **What to expect:** the 3 known shooters are unchanged, so ours10 can only gain if the hidden set has shooters described in the new words. If it has none, the score should repeat 0.387 (±0.002).
+
+**Update: ours10 is on Kaggle, ready to submit (1 Jan).**
+- Made "GGA looks + ours10" with Copy & edit of ours9, renamed before importing. The first import again gave "Internal error" and dropped the inputs; a second import restored all 5. Checked after a reload: RTX Pro 6000, internet off, pinned environment (2026-10-22).
+- The test save (Version 1, "ours10: ours9 + wider shooter pick") ran in 32 s. The log shows the ours1, ours2, ours4 (autopilot False), ours5 and ours9 lines, then `ours10: wider shooter pick True`, then "Loaded agent" and the `submission.parquet` placeholder, with no errors.
+- Side effect to know about: Copy & edit automatically upvoted our own ours9 notebook ("Copied notebook upvoted").
