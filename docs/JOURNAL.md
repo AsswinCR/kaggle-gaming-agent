@@ -2036,3 +2036,7 @@ The aim results differ by game and may be noise (Radius Raid is random). 10-minu
 - Made "GGA looks + ours9" with Copy & edit of ours8, and renamed it *before* importing; the rename kept the inputs this time. The first import gave "Internal error" and dropped them; a second import restored all 5. Checked after a reload: RTX Pro 6000, internet off, pinned environment.
 - The test save (Version 1, "ours9: ours5 + shooter playbook") ran in 29 s. The log shows the ours1, ours2, ours4 (autopilot False) and ours5 lines, then `ours9: playbooks True ['shooter']`, then "Loaded agent" and the `submission.parquet` placeholder, with no errors.
 - It replaces ours8 as the next submission (after the daily reset, 1 Jan).
+
+**Update: ours9 submitted (1 Jan, 9:27AM IST).**
+- Submitted Version 1 ("ours9: ours5 + shooter playbook"), file `submission.parquet`. The first Submit click missed the button (the dialog had moved); a reload showed nothing submitted, so it was redone once. The submissions page now shows exactly one new "GGA looks + ours9" entry, "Notebook Running".
+- How to read the score: every non-shooter game plays exactly as ours5 (0.378). So a rise means the shooter playbook helps on hidden games, and a drop means it hurts there.
