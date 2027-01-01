@@ -73,6 +73,7 @@ Each change is a small patch script in [`tools/`](tools/), behind an on/off swit
 | ours7 | ours5 + the example fix only, to find which ours6 change hurt | 0.364 (also hurt) |
 | ours8 | ours7 plus two simple ready-made programs in the coach's prompt (2048-like puzzles, shooters) | built, not submitted |
 | ours9 | ours5 + a built-in shooter program ("playbook") picked from the game's description; the model's prompt is unchanged | **0.387** |
+| ours10 | ours9 + the shooter is picked for more ways of describing a shooter (waves, invaders, bullet hell, twin-stick...), never when there is a jump key | built, not submitted |
 
 ## How we test
 
@@ -103,7 +104,8 @@ Details and evidence for each are in the [journal](docs/JOURNAL.md).
 - [x] ours7: isolate the change that hurt ours6 (the example fix alone hurt)
 - [x] ours8: simple ready-made programs for 2048-like puzzles and shooters (built, not submitted)
 - [x] ours9: built-in shooter playbook, 0.387
-- [ ] More playbooks for other game types
+- [x] Platformer and racing playbooks tried: both lost to the model, not shipped
+- [x] ours10: wider shooter pick (built)
 - [ ] Choose two final submissions before the deadline
 
 **Key dates:** entry and team merger deadline 22 Feb 2027; final submission deadline 1 Mar 2027.

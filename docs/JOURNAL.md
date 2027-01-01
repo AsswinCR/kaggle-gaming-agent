@@ -2076,3 +2076,23 @@ Next genre: top-down racing, with `tools/playbooks/racing.py` tested on Canvas C
 - **Decision:** not shipped; the file stays for later.
 
 **Two genres in a row lost (platformer, racing).** Both need to know where the player is facing or where to go. A blind program can't get that from a 228×142 picture. The shooter worked because it needs neither: firing all the time and drifting is already good play. The better next step is probably to widen and strengthen the one playbook that works, rather than a third new genre.
+
+## Entry 75 — 1 January 2027 — Strengthening the shooter: a wider pick (ours10); dodging not settled
+
+**1. Pick the shooter for more hidden shooters.** ours9 chose the shooter only when the description said shoot, blast or destroy enemies. A hidden shooter described as "survive waves of zombies", "defend against invaders", "bullet hell" or "twin-stick" would have been missed. `pick_playbook` now also recognises those words, plus lasers, dogfights, "gun down" and "kill/defeat enemies". The controls must still mention fire, shoot, a gun, a laser or a blaster. It **never** picks the shooter when the controls have a jump key, because a platformer got 0.006 with it.
+- `tools/playbooks/tests/check_pick.py`: on all 18 real game briefs it picks exactly as ours9 (shooter for the same 3). On 11 made-up briefs it is right on all 11. The old picker caught only 1 of the 5 made-up shooters.
+- The shooter also reads "descending", "invaders", "falling" and "bullet hell" as a vertical game. When the brief doesn't say where enemies come from, it drifts on both axes (before, only up and down, which does nothing for a cannon that only moves sideways).
+- For the 3 known shooters it sends **exactly the same commands** as the submitted ours9 version (300 of 300 on the same inputs). Their scores can't change.
+
+**2. Dodging: not settled, so not shipped.** A test switch `PB_DODGE=repel` moves away from all nearby coloured things at once (closer ones count more), instead of backing off the nearest one along one axis. 10-minute Mac runs:
+
+| Game | current (nearest) | repel |
+|---|---|---|
+| Radius Raid | 0.034, 0.034, 0.036, 0.064 | 0.076, 0.051 |
+| Asteroid | 0.278, 0.210 | 0.196, 0.198 |
+
+Repel looks better on Radius Raid (+0.02) and worse on Asteroid (−0.05). The runs spread widely, so neither gain is clear. The default stays "nearest".
+
+**3. ours10** (`tools/patch_looks_ours10.py`) = ours9 + the wider pick. Only 10 lines differ from ours9, and it compiles. End-to-end on the Mac with the real agent cell: it prints `ours10: wider shooter pick True`, the playbook starts (pb_start 1), with 0 errors. Zero Volt X got 720 points in 3 minutes against 1,675 for ours9 earlier. Since the commands are identical, that is run-to-run noise.
+
+**What to expect:** the 3 known shooters are unchanged, so ours10 can only gain if the hidden set has shooters described in the new words. If it has none, the score should repeat 0.387 (±0.002).

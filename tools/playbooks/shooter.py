@@ -16,6 +16,7 @@ import re
 import numpy as np
 
 AIM = os.environ.get("PB_AIM", "colour")   # test switch: me | nearest | sweep | colour
+DODGE = os.environ.get("PB_DODGE", "nearest")   # test switch: nearest (back off from the closest) | repel (from all)
 MOVE = {"arrows": ("ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"), "wasd": ("a", "d", "w", "s")}
 
 
@@ -80,7 +81,9 @@ def parse(brief):
             break
     fire = fire or "Space"
     aim = bool(re.search(r"mouse (to )?aim|aim with the mouse|mouse aims|move the mouse to aim", cl))
-    vertical = bool(re.search(r"vertical|fly up|scrolls? (up|down)|from the top|shmup|shoot-'?em-?up", d))
+    vertical = bool(re.search(r"vertical|fly up|scrolls? (up|down)|from the top|from above|shmup|shoot-'?em-?up"
+                              r"|descend|invader|falling|bullet.?hell", d))
+    side = bool(re.search(r"side.?scroll|horizontal|from the right|fly right", d))
     extra = []
     for k in re.findall(r"\b([A-Z])\b", c):
         k = k.lower()
@@ -91,17 +94,18 @@ def parse(brief):
             k = k.lower()
             if k not in fire_keys and k != fire and k not in extra:
                 extra.append(k)
-    return {"move": move, "fire": fire, "aim": aim, "vertical": vertical, "extra": extra[:5]}
+    return {"move": move, "fire": fire, "aim": aim, "vertical": vertical, "side": side, "extra": extra[:5]}
 
 
 def make(brief):
     cfg = parse(brief)
     left, right, up, down = MOVE[cfg["move"]]
-    across = (left, right) if cfg["vertical"] or not cfg["aim"] else (up, down)
-    if not cfg["vertical"] and not cfg["aim"]:
-        across = (up, down)                            # side-scroller: enemies from the right, drift up and down
-    if cfg["vertical"]:
-        across = (left, right)
+    if cfg["vertical"]:                                # enemies from the top: drift left and right
+        across = ((left,), (right,))
+    elif cfg["aim"] or cfg["side"]:                    # mouse-aim arena, or enemies from the right: up and down
+        across = ((up,), (down,))
+    else:                                              # direction unknown: drift on both axes, so one of them counts
+        across = ((left, up), (right, down))
 
     def control(s):
         m = s.mem
@@ -110,8 +114,7 @@ def make(brief):
         if cfg["extra"] and n % 15 == 0:               # every 3 s: tap one action key the controls mention
             k = cfg["extra"][(n // 15) % len(cfg["extra"])]
             return f"tap {k}"
-        d = across[0] if (t % 3.0) < 1.5 else across[1]
-        keys = [d]
+        keys = list(across[0] if (t % 3.0) < 1.5 else across[1])
         if cfg["fire"] != "Mouse":
             keys.append(cfg["fire"])
         if cfg["aim"] or cfg["fire"] == "Mouse":
@@ -124,8 +127,23 @@ def make(brief):
                     x, y, _ = min(tg, key=lambda o: (o[0] - cx) ** 2 + (o[1] - cy) ** 2)
                     tx, ty = int(x), int(y)
                     m["aim"] = (tx, ty)
-                    if (x - cx) ** 2 + (y - cy) ** 2 < 250 ** 2:
-                        keys[0] = (left if x > cx else right) if abs(x - cx) > abs(y - cy) else (up if y > cy else down)
+                    if DODGE == "repel":               # move away from every coloured thing near us, closest most
+                        px = py = 0.0
+                        for ox, oy, _ in tg:
+                            dx, dy = ox - cx, oy - cy
+                            d2 = dx * dx + dy * dy
+                            if d2 < 350 ** 2:
+                                px -= dx / d2
+                                py -= dy / d2
+                        mag = math.hypot(px, py)
+                        if mag > 1.0 / 300:
+                            keys = []
+                            if abs(px) > 0.4 * mag:
+                                keys.append(right if px > 0 else left)
+                            if abs(py) > 0.4 * mag:
+                                keys.append(down if py > 0 else up)
+                    elif (x - cx) ** 2 + (y - cy) ** 2 < 250 ** 2:
+                        keys = [(left if x > cx else right) if abs(x - cx) > abs(y - cy) else (up if y > cy else down)]
             elif cfg["aim"] and AIM == "sweep":             # spray: the pointer circles the centre, one turn in 2 s
                 a = t * math.pi
                 tx, ty = int(500 + 300 * math.cos(a)), int(500 + 300 * math.sin(a))
