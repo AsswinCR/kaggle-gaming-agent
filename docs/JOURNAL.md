@@ -2063,3 +2063,16 @@ After ours9's 0.387 we tried the next real-time genre, platformers, with `tools/
 **Why it loses:** Space Huggers is not a "run to the right" platformer. You must kill all 23 aliens in a building with floors and ladders, then find the exit. Each version killed about 12 in the first 2 minutes, then wandered the empty hills. v2's video showed it standing at the map edge for 6 minutes (the stuck-check bug fixed in v3). To clear the level it would need to know where the enemies are, and that is game knowledge a blind program does not have.
 
 **Decision:** not shipped. The file stays in the repo for later. One game is too little to tune on, and this one does not look like a typical platformer. Lesson: playbooks win where one simple reflex is the whole game (shooters: keep firing, keep moving). They lose where the game needs a route.
+
+## Entry 74 — 1 January 2027 — Racing playbook: lost too, not shipped
+
+Next genre: top-down racing, with `tools/playbooks/racing.py` tested on Canvas Cruiser (model about 0.28 on Kaggle; holding the throttle alone scored 0.132 in 1 minute on the Mac).
+- **Idea:** the camera follows the car, so the car stays in the screen centre. The way the track slides gives the car's heading. Rays cast from the centre show where the grey road goes, and the car steers toward the longest stretch of road.
+- **What we found while testing:**
+  - The agent's built-in camera-scroll reading (`s.shift`) is too coarse on this game: zero most of the time, with occasional wrong jumps. The playbook got its own sub-pixel phase correlation instead (checked on a synthetic shift: exact to 0.01 px).
+  - The controller only sees the game as a **228×142 picture**. On the road at speed the track slides 5–10 px per step, and the heading is clear. On grass the car crawls at about 1 px per step, the heading is noise, and the car circles.
+  - The Mac test had two traps of its own. The stand-in actor held the throttle before the playbook started, so the car was already in the grass; fixed by making it wait. And the menu's background track scrolls, so the playbook "drove" on the menu, where the arrow keys change the menu settings.
+- **Results** (2 min each): 0.071, 0.043, then 0.000 twice. In the last run the car went off at the first bend and spent two minutes on a grass strip beside the track.
+- **Decision:** not shipped; the file stays for later.
+
+**Two genres in a row lost (platformer, racing).** Both need to know where the player is facing or where to go. A blind program can't get that from a 228×142 picture. The shooter worked because it needs neither: firing all the time and drifting is already good play. The better next step is probably to widen and strengthen the one playbook that works, rather than a third new genre.

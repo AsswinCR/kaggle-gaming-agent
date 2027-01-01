@@ -38,6 +38,8 @@ START = {
     "asteroid_capitalist": ("click 500 625", "hold Mouse 700 500"),
     "g2048": ("click 500 500", "tap ArrowDown"),
     "progress_knight": ("click 500 500", "click 500 500"),
+    "off_line": ("tap Space", "hold ArrowLeft"),
+    "canvas_cruiser": ("tap Enter", "wait 100"),
 }
 
 
