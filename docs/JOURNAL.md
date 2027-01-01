@@ -2040,3 +2040,9 @@ The aim results differ by game and may be noise (Radius Raid is random). 10-minu
 **Update: ours9 submitted (1 Jan, 9:27AM IST).**
 - Submitted Version 1 ("ours9: ours5 + shooter playbook"), file `submission.parquet`. The first Submit click missed the button (the dialog had moved); a reload showed nothing submitted, so it was redone once. The submissions page now shows exactly one new "GGA looks + ours9" entry, "Notebook Running".
 - How to read the score: every non-shooter game plays exactly as ours5 (0.378). So a rise means the shooter playbook helps on hidden games, and a drop means it hurts there.
+
+**Update: ours9 scored 0.387, our best so far (1 Jan).**
+- Up from ours5's 0.378. Repeats of the same code agree within about ±0.002, so +0.009 is a real gain, not luck.
+- Every non-shooter game plays exactly as ours5, so the gain comes from the shooter playbook on the games it picked. It helps on hidden shooters, as the Mac tests suggested (Zero Volt X 0.145 vs about 0.07 for the model).
+- In hidden-game terms: public ≈ 0.25 + 0.75 × hidden, so hidden went from about 0.17 to about 0.18.
+- Lesson: a model-free program chosen from the description beat every prompt change we tried. Next: more playbooks for other game types, each checked on the Mac first.

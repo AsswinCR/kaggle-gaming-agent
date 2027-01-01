@@ -1,7 +1,7 @@
 # Generalist Gaming Agent
 
 [![Kaggle competition](https://img.shields.io/badge/Kaggle-Generalist%20Gaming%20Agent-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/competitions/generalist-gaming-agent)
-![Best public score](https://img.shields.io/badge/best%20public%20score-0.378-3fb950)
+![Best public score](https://img.shields.io/badge/best%20public%20score-0.387-3fb950)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Status](https://img.shields.io/badge/status-active-e3a53a)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -30,7 +30,7 @@ This repository holds our code, our tests and a detailed [learning journal](docs
 
 | | |
 |---|---|
-| Best public score | **0.378** (ours5, 29 Dec 2026) |
+| Best public score | **0.387** (ours9, 1 Jan 2027) |
 | Leaderboard position | about rank 1,000 of 3,600+ teams (late Dec 2026) |
 | Estimated score on unseen games | about **0.17** (top team: about 0.45) |
 | Next | ours7, scheduled for 31 Dec 2026 |
@@ -41,7 +41,7 @@ This repository holds our code, our tests and a detailed [learning journal](docs
 public score ≈ 0.25 + 0.75 × (average score on unseen games)
 ```
 
-The private board, which decides the final ranking, has no sample games at all. **The score on unseen games is the number that matters.** Moving the public score from 0.378 to 0.40 means raising it from about 0.17 to 0.20.
+The private board, which decides the final ranking, has no sample games at all. **The score on unseen games is the number that matters.** Moving the public score from 0.387 to 0.40 means raising it from about 0.18 to 0.20.
 
 ## How the agent works
 
@@ -68,10 +68,11 @@ Each change is a small patch script in [`tools/`](tools/), behind an on/off swit
 | ours2 | Sturdier object tracker: finds an object again by shape when its colour changes | 0.377 / 0.376 |
 | ours3 | Release held keys when a controller reaches its target | tested only, no difference |
 | ours4 | Model-free shooter autopilot | switched off, lost to "hold fire" in tests |
-| ours5 | Run coach programs that are missing the `CODE:` label | **0.378** |
+| ours5 | Run coach programs that are missing the `CODE:` label | 0.378 |
 | ours6 | Example programs show the label, and a running program is kept for 30 s | 0.351 (hurt) |
 | ours7 | ours5 + the example fix only, to find which ours6 change hurt | 0.364 (also hurt) |
 | ours8 | ours7 plus two simple ready-made programs in the coach's prompt (2048-like puzzles, shooters) | built, not submitted |
+| ours9 | ours5 + a built-in shooter program ("playbook") picked from the game's description; the model's prompt is unchanged | **0.387** |
 
 ## How we test
 
@@ -99,8 +100,10 @@ Details and evidence for each are in the [journal](docs/JOURNAL.md).
 - [x] Own baseline agents (random, instruction-reading, Gemma vision)
 - [x] Move to the Qwen actor-plus-coach design and measure public baselines
 - [x] Practice bench on 14 games with per-game logs
-- [ ] ours7: isolate the change that hurt ours6
-- [x] ours8: simple ready-made programs for 2048-like puzzles and shooters (built; judged on the leaderboard next)
+- [x] ours7: isolate the change that hurt ours6 (the example fix alone hurt)
+- [x] ours8: simple ready-made programs for 2048-like puzzles and shooters (built, not submitted)
+- [x] ours9: built-in shooter playbook, 0.387
+- [ ] More playbooks for other game types
 - [ ] Choose two final submissions before the deadline
 
 **Key dates:** entry and team merger deadline 22 Feb 2027; final submission deadline 1 Mar 2027.
