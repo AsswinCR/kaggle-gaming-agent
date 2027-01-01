@@ -2046,3 +2046,20 @@ The aim results differ by game and may be noise (Radius Raid is random). 10-minu
 - Every non-shooter game plays exactly as ours5, so the gain comes from the shooter playbook on the games it picked. It helps on hidden shooters, as the Mac tests suggested (Zero Volt X 0.145 vs about 0.07 for the model).
 - In hidden-game terms: public ≈ 0.25 + 0.75 × hidden, so hidden went from about 0.17 to about 0.18.
 - Lesson: a model-free program chosen from the description beat every prompt change we tried. Next: more playbooks for other game types, each checked on the Mac first.
+
+## Entry 73 — 1 January 2027 — Platformer playbook: lost to the model, not shipped
+
+After ours9's 0.387 we tried the next real-time genre, platformers, with `tools/playbooks/platformer.py`.
+- **What it reads from the brief:** move keys, jump key (Space, a letter, or Up), fire key, and other action keys.
+- **What it does:** runs one way holding fire and hops every second. When it has made no progress for 3 s (camera scroll or character movement), it tries long jumps. After 2 s more it turns round, and switches between staying on its floor, climbing and dropping.
+- **Test:** Space Huggers, the only platformer we have, on the Mac, 10 min. The model scored 0.000–0.256 in 7 Kaggle runs, about 0.08 on average.
+
+| Version | Change | Score |
+|---|---|---|
+| v1 | run, hop, fire, turn after 5 s stuck | 0.022 |
+| v2 | + climb and drop when turning | 0.024 |
+| v3 | stuck judged over 3 s (gunfire jitter had hidden it), sweep back and forth | 0.024 |
+
+**Why it loses:** Space Huggers is not a "run to the right" platformer. You must kill all 23 aliens in a building with floors and ladders, then find the exit. Each version killed about 12 in the first 2 minutes, then wandered the empty hills. v2's video showed it standing at the map edge for 6 minutes (the stuck-check bug fixed in v3). To clear the level it would need to know where the enemies are, and that is game knowledge a blind program does not have.
+
+**Decision:** not shipped. The file stays in the repo for later. One game is too little to tune on, and this one does not look like a typical platformer. Lesson: playbooks win where one simple reflex is the whole game (shooters: keep firing, keep moving). They lose where the game needs a route.
