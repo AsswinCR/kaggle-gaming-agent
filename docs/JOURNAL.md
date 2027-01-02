@@ -2101,3 +2101,5 @@ Repel looks better on Radius Raid (+0.02) and worse on Asteroid (−0.05). The r
 - Made "GGA looks + ours10" with Copy & edit of ours9, renamed before importing. The first import again gave "Internal error" and dropped the inputs; a second import restored all 5. Checked after a reload: RTX Pro 6000, internet off, pinned environment (2026-10-22).
 - The test save (Version 1, "ours10: ours9 + wider shooter pick") ran in 32 s. The log shows the ours1, ours2, ours4 (autopilot False), ours5 and ours9 lines, then `ours10: wider shooter pick True`, then "Loaded agent" and the `submission.parquet` placeholder, with no errors.
 - Side effect to know about: Copy & edit automatically upvoted our own ours9 notebook ("Copied notebook upvoted").
+
+**Update: ours10 submitted (2 Jan, about 8:00am IST).** Submitted Version 1 of "GGA looks + ours10" (file `submission.parquet`). The submissions page shows exactly one new "Notebook Running" entry. Before submitting, the leaderboard had ours9's 0.387 at rank 841 of 4,239, with about 20 other teams also on exactly 0.387. The top score had risen to 0.620 (from 0.588).
