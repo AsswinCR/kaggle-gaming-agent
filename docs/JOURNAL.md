@@ -2103,3 +2103,10 @@ Repel looks better on Radius Raid (+0.02) and worse on Asteroid (−0.05). The r
 - Side effect to know about: Copy & edit automatically upvoted our own ours9 notebook ("Copied notebook upvoted").
 
 **Update: ours10 submitted (2 Jan, about 8:00am IST).** Submitted Version 1 of "GGA looks + ours10" (file `submission.parquet`). The submissions page shows exactly one new "Notebook Running" entry. Before submitting, the leaderboard had ours9's 0.387 at rank 841 of 4,239, with about 20 other teams also on exactly 0.387. The top score had risen to 0.620 (from 0.588).
+
+**Update: ours10 scored 0.366 (2 Jan). Worse than ours9's 0.387.**
+- Repeats of identical code agree within ±0.002, so a drop of 0.021 is real, not noise.
+- For the 3 known shooters ours10 sends exactly the same commands as ours9. The loss must come from the hidden games. At least one hidden game matched the new words and got the shooter playbook, which played it worse than the model did.
+- A 0.021 public drop is about 0.028 on the hidden average. That is roughly a third of a game's score, lost on the 12 hidden public games.
+- **Lesson:** a wider pick is a bet made blind, because we can't see the hidden games. The narrow pick was right: use the shooter only when the words clearly say "shoot enemies".
+- No harm to the final standing: Kaggle keeps our best 2 (0.387 and 0.378). ours9 stays our best.
